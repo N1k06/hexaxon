@@ -19,8 +19,9 @@ constexpr double kBarThickness = 0.06;
 
 class CircuitView {
 public:
-    CircuitView(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList)
-        : state_(state), ui_(ui), view_(view), draw_(drawList), scale_(view.camera.scale),
+    CircuitView(const AppState& state, const UiState& ui, const CircuitShape& shape, const View& view,
+                ImDrawList& drawList)
+        : state_(state), ui_(ui), shape_(shape), view_(view), draw_(drawList), scale_(view.camera.scale),
           textAlpha_(visibility(scale_, 26, 42)) {}
 
     void draw() {
@@ -30,10 +31,10 @@ public:
             const auto i = static_cast<std::size_t>(source);
             fired[i] = 1;
             // Halos stay below the synapses, not to hide their arrows.
-            polygon(hexagon(ui_.shape.centers[i], kApothem + 0.05), withAlpha(color::kSpike, 0.3));
+            polygon(hexagon(shape_.centers[i], kApothem + 0.05), withAlpha(color::kSpike, 0.3));
         }
         std::vector<const SynapseShape*> visible;
-        for (const SynapseShape& shape : ui_.shape.synapses) {
+        for (const SynapseShape& shape : shape_.synapses) {
             if (isVisible(shape.path)) visible.push_back(&shape);
         }
         simple_ = scale_ < kSimpleScale || visible.size() > kDetailedSynapses;
@@ -54,7 +55,7 @@ public:
 
         draw_.Flags = flags;
         for (std::size_t i = 0; i < circuit.neurons.size(); ++i) {
-            const Point c = ui_.shape.centers[i];
+            const Point c = shape_.centers[i];
             if (isVisible({c, c, c, c})) drawNeuron(i, fired[i]);
         }
         drawSpikes();
@@ -215,7 +216,7 @@ private:
     void drawNeuron(std::size_t i, bool fired) {
         const Neuron& neuron = state_.circuit.neurons[i];
         const Simulator& simulator = state_.session.simulator();
-        const Point center = ui_.shape.centers[i];
+        const Point center = shape_.centers[i];
         const bool refractory = !fired && simulator.refractory()[i] > 0;
         const double strength = refractory ? 0.4 : 1;
 
@@ -251,13 +252,12 @@ private:
     void drawSpikes() {
         if (simple_) return;
         const Session& session = state_.session;
-        const CircuitShape& shape = ui_.shape;
         const float radius = view_.pixels(0.055);
         for (std::int64_t age = 0; age < session.memory(); ++age) {
             for (const std::int32_t source : session.firedBefore(age)) {
                 const auto i = static_cast<std::size_t>(source);
-                for (std::size_t k = shape.firstSynapse[i]; k < shape.firstSynapse[i + 1]; ++k) {
-                    const SynapseShape& s = shape.synapses[k];
+                for (std::size_t k = shape_.firstSynapse[i]; k < shape_.firstSynapse[i + 1]; ++k) {
+                    const SynapseShape& s = shape_.synapses[k];
                     const std::int32_t delay = state_.circuit.synapses[s.synapse].delay;
                     if (age >= delay || !isVisible(s.path)) continue;
                     const double travelled = (static_cast<double>(age) + state_.pendingSteps) / delay;
@@ -274,8 +274,8 @@ private:
     void drawTooltip() {
         if (!ImGui::IsItemHovered() || ui_.gesture.kind != Gesture::Kind::None) return;
         const Point mouse = toPlane(view_.camera, view_.fromCenter(ImGui::GetIO().MousePos));
-        for (std::size_t i = 0; i < ui_.shape.centers.size(); ++i) {
-            const Point c = ui_.shape.centers[i];
+        for (std::size_t i = 0; i < shape_.centers.size(); ++i) {
+            const Point c = shape_.centers[i];
             const std::string& label = state_.circuit.neurons[i].label;
             if (std::hypot(mouse.x - c.x, mouse.y - c.y) > kApothem || label.empty()) continue;
             if (textAlpha_ == 1 && fittingLabel(label) == label) continue;
@@ -291,6 +291,7 @@ private:
 
     const AppState& state_;
     const UiState& ui_;
+    const CircuitShape& shape_;
     const View& view_;
     ImDrawList& draw_;
     double scale_;
@@ -300,8 +301,9 @@ private:
 
 }  // namespace
 
-void drawCircuit(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList) {
-    CircuitView(state, ui, view, drawList).draw();
+void drawCircuit(const AppState& state, const UiState& ui, const CircuitShape& shape, const View& view,
+                 ImDrawList& drawList) {
+    CircuitView(state, ui, shape, view, drawList).draw();
 }
 
 }  // namespace hexaxon

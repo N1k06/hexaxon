@@ -41,6 +41,7 @@ struct UiState {
         Hex target;
         bool connect = false;
         Circuit circuit;
+        CircuitShape shape;  // Move: of the circuit, without the contacts to be born
         bool valid = false;
     };
     std::optional<Preview> preview;

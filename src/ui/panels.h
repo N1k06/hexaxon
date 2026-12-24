@@ -49,6 +49,9 @@ void openFind(UiState& ui);
 struct View;
 // Reads the mouse over the canvas, which must be the last ImGui item.
 void handleGestures(const AppState& state, UiState& ui, const View& view, ActionQueue& actions);
+// Geometry to draw: while neurons are dragged, they and their synapses are
+// already where they would go.
+const CircuitShape& shapeToDraw(const AppState& state, UiState& ui, const View& view);
 // What the gesture in progress would do.
 void drawGesture(const AppState& state, UiState& ui, const View& view, ImDrawList& drawList);
 
@@ -73,7 +76,8 @@ struct View {
 std::string displayName(const Neuron& neuron);
 
 // Synapses, neurons and spikes.
-void drawCircuit(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList);
+void drawCircuit(const AppState& state, const UiState& ui, const CircuitShape& shape, const View& view,
+                 ImDrawList& drawList);
 
 // 0 when the scale is at most `gone`, 1 when it is at least `full`.
 double visibility(double scale, double gone, double full);

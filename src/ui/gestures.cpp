@@ -110,31 +110,49 @@ void drawFutureContact(const View& view, ImDrawList& drawList, Hex from, Hex to)
     drawList.AddTriangleFilled(at(0.4, -0.06), at(0.6, 0), at(0.4, 0.06), color::kExcites);
 }
 
+void drawOutline(const View& view, ImDrawList& drawList, Hex position, ImU32 color, float thickness) {
+    for (const Point p : hexagon(toPlane(position), kApothem)) drawList.PathLineTo(view.toScreen(p));
+    drawList.PathStroke(color, thickness, ImDrawFlags_Closed);
+}
+
+// A neuron that does not exist yet.
 void drawGhost(const View& view, ImDrawList& drawList, Hex position, ImU32 color) {
-    ImVec2 corners[6];
-    const auto points = hexagon(toPlane(position), kApothem);
-    for (std::size_t i = 0; i < points.size(); ++i) corners[i] = view.toScreen(points[i]);
-    drawList.AddConvexPolyFilled(corners, 6, withAlpha(color::kNeuron, 0.7));
-    for (const ImVec2 corner : corners) drawList.PathLineTo(corner);
-    drawList.PathStroke(color, 2.5f, ImDrawFlags_Closed);
+    for (const Point p : hexagon(toPlane(position), kApothem)) drawList.PathLineTo(view.toScreen(p));
+    drawList.PathFillConvex(withAlpha(color::kNeuron, 0.7));
+    drawOutline(view, drawList, position, color, 2.5f);
+}
+
+// The neurons being dragged. The one just grabbed becomes the selection only
+// when the actions of this frame are applied.
+Selection selectionToMove(const AppState& state, const Gesture& gesture) {
+    if (!gesture.hit.onNeuron()) return state.selection;
+    const std::int32_t grabbed = state.circuit.neurons[gesture.hit.index].id;
+    if (state.selection.neurons.contains(grabbed)) return state.selection;
+    return {{grabbed}, {}};
 }
 
 // Uses the same functions as update, so it shows exactly what will happen.
 const UiState::Preview& previewOf(const AppState& state, UiState& ui, Gesture::Kind kind, Hex target,
                                   bool connect) {
     const bool placing = kind == Gesture::Kind::Place;
+    const Selection moving = selectionToMove(state, ui.gesture);
     const bool fresh = ui.preview && ui.preview->revision == state.revision &&
-                       ui.preview->kind == kind && ui.preview->moving == state.selection &&
+                       ui.preview->kind == kind && ui.preview->moving == moving &&
                        ui.preview->target == target && ui.preview->connect == connect &&
                        (!placing || ui.preview->piece == state.placing);
     if (!fresh) {
-        UiState::Preview p{state.revision, kind, state.selection, {}, target, connect, {}, false};
+        UiState::Preview p{state.revision, kind, moving, {}, target, connect, {}, {}, false};
         if (placing) p.piece = state.placing;
         p.circuit = placing ? withPiece(state.circuit, *state.placing, state.nextId, target, connect)
                     : kind == Gesture::Kind::Create
                         ? withNeuron(state.circuit, state.nextId, target, connect)
-                        : withMove(state.circuit, state.selection, target, connect);
+                        : withMove(state.circuit, moving, target, connect);
         p.valid = !findError(p.circuit);
+        if (kind == Gesture::Kind::Move) {
+            Circuit moved = p.circuit;
+            moved.synapses.resize(state.circuit.synapses.size());  // the new ones come after
+            p.shape = shapeOf(moved);
+        }
         ui.preview = std::move(p);
     }
     return *ui.preview;
@@ -163,9 +181,10 @@ void drawPreview(const AppState& state, const UiState::Preview& preview, const V
     }
     const ImU32 color = preview.valid ? color::kSelected : color::kInvalid;
     for (std::size_t i = 0; i < neurons.size(); ++i) {
-        const bool added = i >= state.circuit.neurons.size();
-        if (added || neurons[i].position != state.circuit.neurons[i].position) {
+        if (i >= state.circuit.neurons.size()) {
             drawGhost(view, drawList, neurons[i].position, color);
+        } else if (!preview.valid && neurons[i].position != state.circuit.neurons[i].position) {
+            drawOutline(view, drawList, neurons[i].position, color, 3.5f);  // see shapeToDraw
         }
     }
 }
@@ -183,10 +202,7 @@ void drawFutureSynapse(const AppState& state, const UiState& ui, const View& vie
         drawList.AddCircleFilled(view.toScreen(mouse), 5, color);
     }
     if (under.onNeuron() && (under.index != ui.gesture.hit.index || ui.gesture.leftHome)) {
-        for (const Point p : hexagon(toPlane(state.circuit.neurons[under.index].position), kApothem)) {
-            drawList.PathLineTo(view.toScreen(p));
-        }
-        drawList.PathStroke(color, 3.5f, ImDrawFlags_Closed);
+        drawOutline(view, drawList, state.circuit.neurons[under.index].position, color, 3.5f);
     }
 }
 
@@ -211,8 +227,12 @@ void handleGestures(const AppState& state, UiState& ui, const View& view, Action
             return;
         }
         gesture = {Gesture::Kind::Press, under(), mouse, false};
-        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) &&
-            !neuronAt(state.circuit, nearestHex(mouse))) {
+        if (!ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) return;
+        if (gesture.hit.onNeuron()) {
+            actions.push_back(SelectNeuron{state.circuit.neurons[gesture.hit.index].id, false});
+            actions.push_back(PulseSelection{});
+            gesture.kind = Gesture::Kind::Ignored;  // until the button is released
+        } else if (!neuronAt(state.circuit, nearestHex(mouse))) {
             gesture.kind = Gesture::Kind::Create;
         }
         return;
@@ -240,10 +260,27 @@ void handleGestures(const AppState& state, UiState& ui, const View& view, Action
         // Releasing outside the canvas cancels, except for a rectangle.
         if (contains(view, ImGui::GetIO().MousePos) || gesture.kind == Gesture::Kind::Area) {
             release(state, gesture, under(), mouse, actions);
+            // This frame is drawn before the action is applied: it must not
+            // show the old places again.
+            const Hex offset = dragOffset(gesture, mouse);
+            if (gesture.kind == Gesture::Kind::Move && offset != Hex{}) {
+                const auto& preview = previewOf(state, ui, gesture.kind, offset, !ImGui::GetIO().KeyCtrl);
+                if (preview.valid) {
+                    ui.shape = preview.shape;
+                    ui.shapeRevision.reset();
+                }
+            }
         }
         gesture = {};
         ui.preview.reset();
     }
+}
+
+const CircuitShape& shapeToDraw(const AppState& state, UiState& ui, const View& view) {
+    if (ui.gesture.kind != Gesture::Kind::Move) return ui.shape;
+    const Hex offset = dragOffset(ui.gesture, mousePoint(view));
+    if (offset == Hex{}) return ui.shape;
+    return previewOf(state, ui, Gesture::Kind::Move, offset, !ImGui::GetIO().KeyCtrl).shape;
 }
 
 void drawGesture(const AppState& state, UiState& ui, const View& view, ImDrawList& drawList) {

@@ -45,10 +45,11 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | Gesto | Effetto |
 |---|---|
 | doppio clic su un punto vuoto | crea un neurone |
+| doppio clic su un neurone | lo seleziona e gli manda un impulso, come `S` |
 | trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1 |
 | lo stesso con Alt | crea una sinapsi inibitoria di peso −1 |
 | clic, Shift+clic, rettangolo dal vuoto | seleziona |
-| trascinare il corpo di un neurone | sposta la selezione, agganciata ai punti; se il neurone non è selezionato, prima seleziona solo lui |
+| trascinare il corpo di un neurone | sposta la selezione, agganciata ai punti; se il neurone non è selezionato, prima seleziona solo lui. Durante il gesto i neuroni e le loro sinapsi si vedono già nel posto nuovo, con il contorno rosso se è occupato |
 | clic su una sinapsi, curva o ponte | la seleziona |
 | `R` | inverte il verso delle sinapsi selezionate |
 | Ctrl mentre si crea, si rilascia o si incolla | niente collegamento automatico |
@@ -70,7 +71,7 @@ L'**ispettore** a destra mostra e modifica i campi della selezione. Con più ele
 
 - Comandi: avvia, pausa, passo, azzera. Velocità da 1 passo al secondo a "massima", scelta da un menu: 1, 2, 5, 10, 20, 50, 100, 1000, massima. All'avvio 10.
 - Si può modificare il circuito in qualunque momento. Se la modifica cambia il calcolo, la simulazione torna a prima di t = 0 e, se era in corsa, riparte da sola; se cambia solo il disegno, prosegue.
-- Con un neurone selezionato, `S` gli manda un impulso al passo successivo. Vale solo per la sessione in corso: gli stimoli permanenti si scrivono nell'ispettore.
+- `S` manda un impulso ai neuroni selezionati, il doppio clic a quello cliccato, con effetto al passo successivo. Vale solo per la sessione in corso: gli stimoli permanenti si scrivono nell'ispettore.
 - Il **raster** in basso ha una riga per neurone osservato e una colonna per passo. Con due o più neuroni selezionati si osservano quelli; altrimenti tutti i neuroni con etichetta, più quello selezionato, che è in evidenza.
 - Il raster segue la simulazione e conserva gli ultimi 10.000 passi: la rotella scorre nel tempo, Maiusc+rotella tra le righe.
 - Un clic su un passo mette in pausa e riporta la simulazione a quel passo, rieseguendola da zero con gli stessi impulsi manuali. I passi successivi restano, attenuati, e si possono cliccare. Un nuovo impulso dato nel passato li cancella; Azzera cancella tutto.

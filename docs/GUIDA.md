@@ -139,7 +139,7 @@ Con `λ = θ − 1` il potenziale rimasto svanisce sempre per intero, perché so
 
 Uno **stimolo** è un elenco di istanti in cui un neurone riceve un impulso dall'esterno, pari alla sua soglia. Di solito quindi lo fa sparare. È però corrente come le altre: se il neurone è refrattario va persa, e un'inibizione contemporanea può annullarla.
 
-Gli stimoli fanno parte del circuito e si salvano. L'impulso manuale del tasto `S` ha lo stesso effetto ma vale solo per la simulazione in corso.
+Gli stimoli fanno parte del circuito e si salvano. L'impulso manuale, con un doppio clic sul neurone o con il tasto `S`, ha lo stesso effetto ma vale solo per la simulazione in corso.
 
 ---
 
@@ -266,7 +266,7 @@ La rotella ingrandisce verso il cursore. Il tasto centrale, o Spazio e trascinam
 | Creare una sinapsi | trascinare dal **bordo** di un neurone a un altro |
 | Crearla inibitoria | lo stesso, tenendo Alt |
 | Collegare un neurone a sé stesso | trascinare dal bordo, uscire e rientrare |
-| Spostare | trascinare dal **centro** |
+| Spostare | trascinare dal **centro**; il contorno rosso indica un posto occupato |
 | Selezionare più elementi | Shift+clic, oppure un rettangolo partendo dal vuoto |
 | Invertire una sinapsi | selezionarla e premere `R` |
 | Eliminare | Canc |
@@ -281,7 +281,7 @@ La rotella ingrandisce verso il cursore. Il tasto centrale, o Spazio e trascinam
 
 ### Simulare
 
-**Avvia**, **Pausa**, **Passo** e **Azzera** fanno ciò che dicono; il menu sceglie la velocità, da 1 passo al secondo a "massima". `S` manda un impulso ai neuroni selezionati, con effetto al passo successivo.
+**Avvia**, **Pausa**, **Passo** e **Azzera** fanno ciò che dicono; il menu sceglie la velocità, da 1 passo al secondo a "massima". Un **doppio clic su un neurone** gli manda un impulso; `S` lo manda a tutti quelli selezionati. L'effetto si vede al passo successivo: in pausa, premi Passo.
 
 Si può modificare il circuito mentre gira. Se la modifica cambia il calcolo, la simulazione riparte da capo e continua da sola se era in corso. Se cambia solo il disegno, come una posizione o un'etichetta, prosegue.
 
@@ -574,7 +574,7 @@ Un metodo che funziona quasi sempre, risalendo dall'effetto alla causa:
 | Il potenziale resta a zero | è inibito nello stesso passo, o è refrattario |
 | Parte già da 1 o più | residuo di un giro precedente: serve perdita, o un azzeramento |
 
-5. **Prova l'ipotesi** con un impulso (`S`) su un neurone scelto da te, tornando prima al passo giusto.
+5. **Prova l'ipotesi** con un impulso (doppio clic) su un neurone scelto da te, tornando prima al passo giusto.
 
 Dopo una modifica che cambia il calcolo il raster si svuota. Se vuoi confrontare prima e dopo, annota i passi che ti interessano.
 
@@ -697,7 +697,7 @@ Il guadagno è nei test: un'intera sessione di lavoro è un elenco di azioni seg
 
 Trascini un neurone di due posti:
 
-1. Mentre trascini, `ui` calcola il circuito che **risulterebbe** (`withMove`) e ne disegna l'anteprima. Lo stato non cambia.
+1. Mentre trascini, `ui` calcola il circuito che **risulterebbe** (`withMove`) e disegna quello: il neurone e le sue sinapsi appaiono già nel posto nuovo. Lo stato non cambia.
 2. Al rilascio accoda una sola azione, `MoveSelection`.
 3. `update()` chiama la **stessa** `withMove`. Per questo l'anteprima non può mentire.
 4. `change()` controlla che il risultato sia valido. Se il posto è occupato si ferma qui, con un messaggio.

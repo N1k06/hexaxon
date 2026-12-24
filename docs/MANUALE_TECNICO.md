@@ -367,6 +367,10 @@ Non controllano la validità: lo fa `change`.
 
 Mentre trascini, `previewOf` in `src/ui/gestures.cpp` chiama `withMove` e disegna il risultato. Al rilascio, `apply` di `MoveSelection` chiama **la stessa** `withMove`. Anteprima e realtà non possono divergere, perché sono lo stesso calcolo. Se il risultato non è valido, l'anteprima è rossa, con lo stesso `findError` che poi lo rifiuterebbe.
 
+Durante uno spostamento non si disegna una copia: si disegna il circuito vero con la **geometria dell'anteprima**. `shapeToDraw` sceglie quale `CircuitShape` usare, e `drawCircuit` la riceve come parametro, senza sapere che un gesto è in corso. Le sinapsi che devono ancora nascere sono escluse da quella geometria e si disegnano tratteggiate.
+
+C'è un dettaglio delicato: nel fotogramma del rilascio il disegno avviene **prima** che l'azione sia applicata, e il neurone lampeggerebbe nel vecchio posto. Per questo `handleGestures` lascia in `ui.shape` la geometria dell'anteprima e azzera `shapeRevision`, così al fotogramma dopo si ricalcola quella vera.
+
 L'anteprima si conserva finché non cambiano posizione, selezione, circuito o Ctrl: con reti grandi rifarla a ogni fotogramma costerebbe troppo.
 
 ### I contatti automatici
@@ -523,7 +527,8 @@ None ──premi──► Press ──sposti di 4 pixel──► Move     dal co
                   │                          Ignored  da una sinapsi
                   └──rilasci──► clic: seleziona
 
-None ──doppio clic nel vuoto──► Create
+None ──doppio clic nel vuoto──────► Create
+None ──doppio clic su un neurone──► Ignored   dopo aver chiesto l'impulso
 ```
 
 Al rilascio, `release` traduce il gesto in una sola azione. Finché non rilasci, lo stato non cambia: `drawGesture` mostra soltanto l'anteprima. Rilasciare fuori dal canvas annulla, tranne per il rettangolo di selezione.

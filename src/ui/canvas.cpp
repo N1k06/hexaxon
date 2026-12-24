@@ -99,7 +99,7 @@ void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImDrawList& drawList = *ImGui::GetWindowDrawList();
     drawList.PushClipRect(view.min, view.max, true);
     drawGrid(view, drawList);
-    drawCircuit(state, ui, view, drawList);
+    drawCircuit(state, ui, shapeToDraw(state, ui, view), view, drawList);
     drawGesture(state, ui, view, drawList);
     drawMessage(state, view, drawList);
     drawList.PopClipRect();

@@ -1,5 +1,7 @@
 // The whole interface, driven by mouse and keyboard events. ImGui runs without
 // a window: nothing is shown and no GPU is needed.
+#include <cmath>
+
 #include <doctest/doctest.h>
 #include <imgui.h>
 
@@ -106,6 +108,17 @@ public:
 
     int rasterRow() const { return ui_.rasterRow; }
 
+    // Whether the last frame drew a neuron there: looks for its top corner.
+    bool showsNeuron(Hex h) const {
+        const ImVec2 corner = at(hexagon(toPlane(h), kApothem)[0]);
+        for (const ImDrawList* list : ImGui::GetDrawData()->CmdLists) {
+            for (const ImDrawVert& v : list->VtxBuffer) {
+                if (std::hypot(v.pos.x - corner.x, v.pos.y - corner.y) < 3) return true;
+            }
+        }
+        return false;
+    }
+
     // Middle of a cell of the raster.
     ImVec2 cell(int column, int row) const {
         return {104.0f + 24.5f * static_cast<float>(column), 772.0f + 27.0f * static_cast<float>(row)};
@@ -199,6 +212,54 @@ TEST_CASE("dragging the body moves the selection, in one undo") {
     s.drag(s.at(Hex{3, 0}), s.at(Hex{3, 2}));
     CHECK(s.state.circuit.neurons[0].position == Hex{0, 2});
     CHECK(s.state.circuit.neurons[1].position == Hex{3, 2});
+}
+
+TEST_CASE("double click on a neuron sends it an impulse") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    s.doubleClick(s.at(Hex{3, 0}));
+    const Circuit before = s.state.circuit;
+    s.doubleClick(s.at(Hex{0, 0}));
+    CHECK(s.state.circuit == before);
+    CHECK(s.state.selection == Selection{{1}, {}});
+    update(s.state, StepOnce{});
+    CHECK(s.state.session.simulator().spikes() == std::vector<std::int32_t>{0});
+
+    s.doubleClick(s.border({3, 0}));  // the border is part of the neuron
+    update(s.state, StepOnce{});
+    CHECK(s.state.session.simulator().spikes() == std::vector<std::int32_t>{1});
+    update(s.state, StepOnce{});
+    CHECK(s.state.session.simulator().spikes().empty());
+}
+
+TEST_CASE("a dragged neuron leaves its place at once, and never flashes back") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    s.doubleClick(s.at(Hex{3, 0}));
+    REQUIRE(s.showsNeuron({0, 0}));
+    s.moveTo(s.at(Hex{0, 0}));
+    s.button(true);
+    s.moveTo(s.at(Hex{0, 1}));  // neuron 2 was selected: it stays
+    CHECK(s.showsNeuron({0, 1}));
+    CHECK(s.showsNeuron({3, 0}));
+    s.moveTo(s.at(Hex{0, 2}));
+    CHECK(s.showsNeuron({0, 2}));
+    CHECK_FALSE(s.showsNeuron({0, 0}));
+    CHECK(s.state.circuit.neurons[0].position == Hex{0, 0});  // until the release
+
+    ImGui::GetIO().AddMouseButtonEvent(0, false);
+    for (int i = 0; i < 3; ++i) {
+        s.frames();
+        CHECK(s.showsNeuron({0, 2}));
+        CHECK_FALSE(s.showsNeuron({0, 0}));
+    }
+    CHECK(s.state.circuit.neurons[0].position == Hex{0, 2});
+
+    // An occupied place: it goes back.
+    s.rest();
+    s.drag(s.at(Hex{0, 2}), s.at(Hex{3, 0}));
+    CHECK(s.showsNeuron({0, 2}));
+    CHECK(s.state.circuit.neurons[0].position == Hex{0, 2});
 }
 
 TEST_CASE("clicking selects, R reverses, Delete deletes") {
