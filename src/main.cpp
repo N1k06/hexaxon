@@ -42,7 +42,7 @@ void frame(GLFWwindow* window, hexaxon::AppState& state, hexaxon::UiState& ui) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     glfwSetErrorCallback(onGlfwError);
     if (!glfwInit()) {
         return EXIT_FAILURE;
@@ -69,6 +69,9 @@ int main() {
     hexaxon::UiState ui;
     hexaxon::setUpUi(ui);
     hexaxon::AppState state;
+    if (argc > 1) {
+        hexaxon::update(state, hexaxon::OpenFile{argv[1]});
+    }
 
     while (!glfwWindowShouldClose(window)) {
         frame(window, state, ui);

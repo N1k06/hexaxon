@@ -41,7 +41,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 - [x] `AppState`, `Action`, `update`, `tick`
 - [x] Griglia puntinata, pan, zoom
 - [x] Neuroni e sinapsi come in `canvas.png`, contatti come in `contacts.png`
-- [ ] Apertura di un file da riga di comando
+- [x] Apertura di un file da riga di comando
 - [ ] Avvia, pausa, passo, azzera, velocità
 - [x] Stato visibile: spike, riempimento, refrattarietà, spike in viaggio
 
