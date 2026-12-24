@@ -83,3 +83,4 @@ Una riga ciascuna, si aggiunge in fondo. Per cambiarne una se ne scrive una nuov
 | 9 | La geometria del canvas si calcola una volta per ogni revisione del circuito e si conserva in `UiState` | ricalcolarla a ogni frame costa troppo con 100.000 sinapsi; dipende solo dal circuito, quindi non può divergere |
 | 10 | Le finestre Apri e Salva passano dal portale di sistema (`NFD_PORTAL`) | l'app dipende solo da D-Bus invece che da GTK |
 | 11 | `app` chiede una finestra di file con un campo dello stato, `main` la apre e risponde con un'azione | `app` resta senza dipendenze di sistema e l'avviso sulle modifiche non salvate si prova senza finestra |
+| 12 | La cronologia conserva gli spike e una copia dello stato ogni 100 passi; il grafico del potenziale si ricalcola da lì | conservare il potenziale di tutti i neuroni a ogni passo costerebbe centinaia di MB con reti grandi; per tornare a un passo si riesegue da zero |

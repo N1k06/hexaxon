@@ -94,6 +94,7 @@ struct StepOnce {};
 struct Reset {};
 struct SetSpeed { int stepsPerSecond; };
 struct PulseSelection {};
+struct GoToStep { std::int64_t step; };  // one of the steps in the raster
 
 // Camera.
 struct PanCamera { Point pixels; };
@@ -106,12 +107,16 @@ using Action = std::variant<Leave, DiscardChanges, StayHere, Save, SaveAs, OpenF
                             ReverseSelection, Undo, Redo, SetLabel, SetThreshold, SetRefractory,
                             SetLeak, SetStimulus, SetWeight, SetDelay, RejectInput, SelectNeuron,
                             SelectSynapse, SelectArea, ClearSelection, Run, Pause, StepOnce, Reset,
-                            SetSpeed, PulseSelection, PanCamera, ZoomCamera, ShowAll, FitCamera>;
+                            SetSpeed, PulseSelection, GoToStep, PanCamera, ZoomCamera, ShowAll, FitCamera>;
 using ActionQueue = std::vector<Action>;
 
 // The only function that changes the state on behalf of the user. An invalid
 // action leaves everything as it was and sets a message.
 void update(AppState& state, const Action& action);
+
+// Neurons shown in the raster, by index: the selected ones if they are at least
+// two, otherwise those with a label and the selected one.
+std::vector<std::int32_t> observed(const AppState& state);
 
 // Whether the canvas, being this large, should send FitCamera.
 bool needsFit(const AppState& state, Point canvasSize);

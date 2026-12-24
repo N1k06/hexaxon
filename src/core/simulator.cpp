@@ -38,19 +38,9 @@ void Simulator::step() {
 
     spikes_.clear();
     for (std::size_t i = 0; i < count; ++i) {
-        if (refractory_[i] > 0) {
-            --refractory_[i];
-            continue;
-        }
-        const std::int64_t kept = std::max(0, potential_[i] - network_.leak[i]);
-        const std::int64_t u = std::max<std::int64_t>(0, kept + input[i]);
-        if (u >= network_.threshold[i]) {
-            spikes_.push_back(static_cast<std::int32_t>(i));
-            potential_[i] = 0;
-            refractory_[i] = network_.refractory[i];
-        } else {
-            potential_[i] = static_cast<std::int32_t>(u);
-        }
+        const NeuronStep result = advance(network_.threshold[i], network_.refractory[i],
+                                          network_.leak[i], input[i], potential_[i], refractory_[i]);
+        if (result.spike) spikes_.push_back(static_cast<std::int32_t>(i));
     }
     std::fill_n(input, count, 0);
 

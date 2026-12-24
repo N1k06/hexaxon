@@ -14,6 +14,15 @@ namespace hexaxon {
 
 namespace {
 
+constexpr auto kFrameBudget = std::chrono::milliseconds(8);
+using Clock = std::chrono::steady_clock;
+
+// Works towards the requested step for at most one frame.
+void seek(Session& session) {
+    const auto deadline = Clock::now() + kFrameBudget;
+    while (session.seeking() && Clock::now() < deadline) session.step();
+}
+
 void pause(AppState& state) {
     state.running = false;
     state.pendingSteps = 0;
@@ -279,7 +288,8 @@ void apply(AppState& state, const Pause&) { pause(state); }
 
 void apply(AppState& state, const StepOnce&) {
     pause(state);
-    state.session.step();
+    state.session.goTo(state.session.nextStep());
+    seek(state.session);
 }
 
 void apply(AppState& state, const Reset&) {
@@ -301,6 +311,13 @@ void apply(AppState& state, const PulseSelection&) {
             state.session.pulse(static_cast<std::int32_t>(i));
         }
     }
+}
+
+void apply(AppState& state, const GoToStep& action) {
+    if (action.step < state.session.firstKnown() || action.step >= state.session.known()) return;
+    pause(state);
+    state.session.goTo(action.step);
+    seek(state.session);
 }
 
 // ---------------------------------------------------------------- camera
@@ -341,15 +358,30 @@ void update(AppState& state, const Action& action) {
         action);
 }
 
+std::vector<std::int32_t> observed(const AppState& state) {
+    const auto& selected = state.selection.neurons;
+    std::vector<std::int32_t> indices;
+    for (std::size_t i = 0; i < state.circuit.neurons.size(); ++i) {
+        const Neuron& neuron = state.circuit.neurons[i];
+        if (selected.contains(neuron.id) || (selected.size() < 2 && !neuron.label.empty())) {
+            indices.push_back(static_cast<std::int32_t>(i));
+        }
+    }
+    return indices;
+}
+
 bool needsFit(const AppState& state, Point canvasSize) {
     return state.autoFit && state.fittedSize != canvasSize;
 }
 
 void tick(AppState& state, double seconds) {
+    if (state.session.seeking()) {
+        seek(state.session);
+        return;
+    }
     if (!state.running) return;
 
-    using Clock = std::chrono::steady_clock;
-    const auto deadline = Clock::now() + std::chrono::milliseconds(8);
+    const auto deadline = Clock::now() + kFrameBudget;
     if (state.speed == kMaximumSpeed) {
         state.pendingSteps = 0;
         do {

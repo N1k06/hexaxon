@@ -123,7 +123,8 @@ TEST_CASE("the session remembers the spikes still travelling") {
     CHECK(session.firedBefore(0) == second);
     CHECK(session.firedBefore(1) == first);
     CHECK(session.firedBefore(2).empty());
-    CHECK(session.firedBefore(3).empty());
+    CHECK(session.firedBefore(3) == first);  // what has just arrived
+    CHECK(session.firedBefore(4).empty());
 }
 
 TEST_CASE("the circuit is fitted to every new size until the user moves the camera") {

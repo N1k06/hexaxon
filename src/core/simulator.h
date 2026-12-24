@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -7,6 +8,29 @@
 #include "core/network.h"
 
 namespace hexaxon {
+
+// What happens to one neuron in one step of docs/MODEL.md.
+struct NeuronStep {
+    bool spike = false;
+    std::int64_t reached = 0;  // u: the potential before the reset, 0 if refractory
+};
+
+inline NeuronStep advance(std::int32_t threshold, std::int32_t refractory, std::int32_t leak,
+                          std::int64_t input, std::int32_t& potential, std::int32_t& remaining) {
+    if (remaining > 0) {
+        --remaining;
+        return {};
+    }
+    const std::int64_t kept = std::max(0, potential - leak);
+    const std::int64_t u = std::max<std::int64_t>(0, kept + input);
+    if (u >= threshold) {
+        potential = 0;
+        remaining = refractory;
+        return {true, u};
+    }
+    potential = static_cast<std::int32_t>(u);
+    return {false, u};
+}
 
 // Runs a network according to docs/MODEL.md. Starts before t = 0.
 class Simulator {
