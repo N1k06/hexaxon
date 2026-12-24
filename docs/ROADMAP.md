@@ -31,7 +31,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 - [x] Lettura e scrittura `.hxn`, con errori che indicano l'elemento sbagliato
 - [x] `compile` e `Simulator`
 - [x] Test sulle tracce in `tests/golden/`: spike, potenziali e refrattarietà uguali a ogni passo
-- [ ] Test delle proprietà P2–P8 su reti casuali
+- [x] Test delle proprietà P2–P8 su reti casuali
 - [ ] Misura in release: almeno 1.000 passi/s con 10.000 neuroni e 100.000 sinapsi
 
 **Prova:** solo test, niente interfaccia. Non si passa oltre finché una sola traccia differisce.
