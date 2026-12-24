@@ -8,9 +8,9 @@
 
 namespace hexaxon {
 
-namespace {
+const double kLoopRadius = std::hypot(kArrowLength / 2, kLoopCenter / 2);
 
-constexpr double kLoopReach = 0.5;
+namespace {
 
 Point plus(Point a, Point b, double factor = 1) {
     return {a.x + b.x * factor, a.y + b.y * factor};
@@ -25,13 +25,13 @@ std::uint64_t key(std::int32_t a, std::int32_t b) {
 }
 
 // Curve leaving side `out` of a neuron and entering side `in` of another.
-Curve connect(Point from, int out, Point to, int in, double lane, double gap, double reach) {
+Curve connect(Point from, int out, Point to, int in, double lane, double gap) {
     const Point n0 = sideNormal(out);
     const Point n1 = sideNormal(in);
     // Both ends move to the right of the direction of travel.
     const Point p0 = plus(plus(from, n0, kApothem), {-n0.y, n0.x}, lane);
     const Point p3 = plus(plus(to, n1, kApothem + gap), {n1.y, -n1.x}, lane);
-    if (reach == 0) reach = 0.4 * distance(p0, p3);
+    const double reach = 0.4 * distance(p0, p3);
     return {p0, plus(p0, n0, reach), plus(p3, n1, reach), p3};
 }
 
@@ -50,7 +50,9 @@ double distanceToCurve(const SynapseShape& shape, Point p) {
     double best = distanceToSegment(shape.path[3], plus(shape.path[3], shape.arrival, arrow), p);
     Point previous = shape.path[0];
     for (int i = 1; i <= kSegments; ++i) {
-        const Point next = pointOn(shape.path, static_cast<double>(i) / kSegments);
+        const double t = static_cast<double>(i) / kSegments;
+        const bool loop = shape.kind == SynapseShape::Kind::Loop;
+        const Point next = loop ? pointAlong(shape, t) : pointOn(shape.path, t);
         best = std::min(best, distanceToSegment(previous, next, p));
         previous = next;
     }
@@ -141,6 +143,16 @@ Point pointAlong(const Curve& curve, double fraction) {
     return plus(points[k - 1], {points[k].x - points[k - 1].x, points[k].y - points[k - 1].y}, part);
 }
 
+Point pointAlong(const SynapseShape& shape, double fraction) {
+    if (shape.kind != SynapseShape::Kind::Loop) return pointAlong(shape.path, fraction);
+    const Point c = shape.loopCenter;
+    const Point d{shape.path[0].x - c.x, shape.path[0].y - c.y};
+    const double angle = std::clamp(fraction, 0.0, 1.0) * kLoopSweep;
+    const double cos = std::cos(angle);
+    const double sin = std::sin(angle);
+    return {c.x + d.x * cos - d.y * sin, c.y + d.x * sin + d.y * cos};
+}
+
 Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
     constexpr double kBodyPart = 0.7;  // of the apothem; the rest is border
     for (std::size_t i = 0; i < shape.centers.size(); ++i) {
@@ -164,7 +176,8 @@ Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
         }
         const auto [minX, maxX] = std::minmax({s.path[0].x, s.path[1].x, s.path[2].x, s.path[3].x});
         const auto [minY, maxY] = std::minmax({s.path[0].y, s.path[1].y, s.path[2].y, s.path[3].y});
-        const double margin = reach + kArrowLength;
+        const double margin =
+            reach + (s.kind == SynapseShape::Kind::Loop ? 2 * kLoopRadius : kArrowLength);
         if (point.x < minX - margin || point.x > maxX + margin || point.y < minY - margin ||
             point.y > maxY + margin) {
             continue;
@@ -229,7 +242,7 @@ CircuitShape shapeOf(const Circuit& circuit) {
         s.kind = adjacent ? SynapseShape::Kind::Contact : SynapseShape::Kind::Curve;
         s.twoWay = pairs.contains(key(synapse.to, synapse.from));
         s.path = connect(shape.centers[from], out, shape.centers[to], in, s.twoWay ? kLaneOffset : 0,
-                         adjacent ? 0 : kArrowLength, 0);
+                         adjacent ? 0 : kArrowLength);
         const Point n = sideNormal(in);
         s.arrival = {-n.x, -n.y};
         shape.synapses.push_back(s);
@@ -240,9 +253,13 @@ CircuitShape shapeOf(const Circuit& circuit) {
         const auto i = static_cast<std::size_t>(s.from);
         const int out = loopSide(usedSides[i]);
         const int in = (out + 1) % 6;
-        s.path = connect(shape.centers[i], out, shape.centers[i], in, 0, kArrowLength, kLoopReach);
-        const Point n = sideNormal(in);
-        s.arrival = {-n.x, -n.y};
+        const Point center = shape.centers[i];
+        const Point a = sideNormal(out);
+        const Point b = sideNormal(in);
+        s.loopCenter = plus(center, {a.x + b.x, a.y + b.y}, kLoopCenter * std::numbers::inv_sqrt3);
+        s.path.fill(plus(center, a, kApothem));
+        s.path[3] = pointAlong(s, 1);
+        s.arrival = {-b.x, -b.y};
     }
 
     std::stable_sort(shape.synapses.begin(), shape.synapses.end(),

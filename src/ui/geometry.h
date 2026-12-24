@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <vector>
 
 #include "core/circuit.h"
@@ -16,6 +17,13 @@ inline constexpr double kApothem = 0.35;
 inline constexpr double kLaneOffset = 0.09;   // of the two curves between the same neurons
 inline constexpr double kBridgeHalfWidth = 0.173;
 inline constexpr double kArrowLength = 0.15;  // room left for the arrow or the bar
+
+// A self-loop is an arc of a circle, clockwise from the middle of a side to the
+// arrow on the next one. The center, beyond the vertex between them, is where
+// the arrow is perpendicular to its side; the arc is then always 240 degrees.
+inline constexpr double kLoopCenter = (kApothem + kArrowLength / 2) * 2 * std::numbers::inv_sqrt3;
+inline constexpr double kLoopSweep = 4 * std::numbers::pi / 3;
+extern const double kLoopRadius;
 
 // Side k of a neuron faces the neighbour at kNeighbours[k].
 Point sideNormal(int side);
@@ -45,8 +53,9 @@ struct SynapseShape {
     Kind kind = Kind::Curve;
     bool twoWay = false;  // the opposite synapse exists
     // Path of the spikes. A curve or loop stops kArrowLength before the target;
-    // a contact goes from side to side.
+    // a contact goes from side to side. Of a loop only the ends count.
     Curve path;
+    Point loopCenter;
     Point arrival;  // direction of arrival, unit vector
 };
 
@@ -58,6 +67,8 @@ struct CircuitShape {
 };
 
 CircuitShape shapeOf(const Circuit& circuit);
+
+Point pointAlong(const SynapseShape& shape, double fraction);
 
 // What lies under a point.
 struct Hit {

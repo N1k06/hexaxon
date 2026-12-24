@@ -119,19 +119,30 @@ private:
         const float thickness = std::clamp(view_.pixels(0.032), 1.0f, 5.0f);
         const Point end = shape.path[3];
         const double tip = kArrowLength - 0.01;
-        ImVec2 p[4];
-        for (std::size_t i = 0; i < 4; ++i) p[i] = view_.toScreen(shape.path[i]);
+        const auto line = [&](ImU32 ink, float width) {
+            ImVec2 p[4];
+            for (std::size_t i = 0; i < 4; ++i) p[i] = view_.toScreen(shape.path[i]);
+            if (shape.kind != SynapseShape::Kind::Loop) {
+                draw_.AddBezierCubic(p[0], p[1], p[2], p[3], ink, width);
+                return;
+            }
+            const double start = std::atan2(shape.path[0].y - shape.loopCenter.y,
+                                            shape.path[0].x - shape.loopCenter.x);
+            draw_.PathArcTo(view_.toScreen(shape.loopCenter), view_.pixels(kLoopRadius),
+                            static_cast<float>(start), static_cast<float>(start + kLoopSweep));
+            draw_.PathStroke(ink, width);
+        };
         if (selected) {
             const ImU32 glow = withAlpha(color::kSelected, 0.55);
-            draw_.AddBezierCubic(p[0], p[1], p[2], p[3], glow, thickness + 6);
-            draw_.AddLine(p[3], at(end, shape.arrival, tip, 0), glow, thickness + 6);
+            line(glow, thickness + 6);
+            draw_.AddLine(view_.toScreen(end), at(end, shape.arrival, tip, 0), glow, thickness + 6);
         }
-        draw_.AddBezierCubic(p[0], p[1], p[2], p[3], color, thickness);
+        line(color, thickness);
         if (synapse.weight > 0) {
             draw_.AddTriangleFilled(at(end, shape.arrival, 0, -0.085), at(end, shape.arrival, tip, 0),
                                     at(end, shape.arrival, 0, 0.085), color);
         } else {
-            draw_.AddLine(p[3], at(end, shape.arrival, tip - kBarThickness, 0), color, thickness);
+            draw_.AddLine(view_.toScreen(end), at(end, shape.arrival, tip - kBarThickness, 0), color, thickness);
             box(end, shape.arrival, tip - kBarThickness, tip, -0.1, 0.1, color);
         }
 
@@ -140,11 +151,18 @@ private:
         if (!label.empty() && !delay.empty()) label += " ";
         label += delay;
         if (label.empty() || textAlpha_ == 0) return;
-        // The label interrupts the line.
-        const ImVec2 middle = view_.toScreen(pointAlong(shape.path, shape.twoWay ? 0.38 : 0.5));
+        // The label interrupts the line, but stays outside a loop.
+        ImVec2 middle = view_.toScreen(pointAlong(shape, shape.twoWay ? 0.38 : 0.5));
         const float pixels = std::round(view_.pixels(0.17));
         const ImVec2 extent = ui_.bold->CalcTextSizeA(pixels, FLT_MAX, 0, label.c_str());
         const ImVec2 half{extent.x / 2 + view_.pixels(0.04), extent.y / 2};
+        if (shape.kind == SynapseShape::Kind::Loop) {
+            const Point c = shape_.centers[static_cast<std::size_t>(shape.from)];
+            const Point out{(shape.loopCenter.x - c.x) / kLoopCenter, (shape.loopCenter.y - c.y) / kLoopCenter};
+            middle = at(shape.loopCenter, out, kLoopRadius + 0.03, 0);
+            middle.x += static_cast<float>(out.x) * half.x;
+            middle.y += static_cast<float>(out.y) * half.y;
+        }
         draw_.AddRectFilled({middle.x - half.x, middle.y - half.y},
                             {middle.x + half.x, middle.y + half.y},
                             withAlpha(color::kBackground, textAlpha_));
@@ -262,7 +280,7 @@ private:
                     if (age >= delay || !isVisible(s.path)) continue;
                     const double travelled = (static_cast<double>(age) + state_.pendingSteps) / delay;
                     if (travelled == 0) continue;  // still in the source, which is lit
-                    const ImVec2 p = view_.toScreen(pointAlong(s.path, travelled));
+                    const ImVec2 p = view_.toScreen(pointAlong(s, travelled));
                     draw_.AddCircleFilled(p, radius + 1.5f, color::kBackground);
                     draw_.AddCircleFilled(p, radius, color::kSpike);
                 }

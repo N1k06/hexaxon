@@ -577,11 +577,11 @@ I sei lati sono numerati come `kNeighbours`: 0 è est, poi in senso orario. `sid
 
 ### Le curve
 
-Ogni sinapsi è una curva di Bézier cubica: parte perpendicolare al lato di uscita e arriva perpendicolare a quello di ingresso. Ci sono tre casi:
+Quasi ogni sinapsi è una curva di Bézier cubica: parte perpendicolare al lato di uscita e arriva perpendicolare a quello di ingresso. Ci sono tre casi:
 
 - **contatto**, tra vicini: un segmento, disegnato come ponte;
 - **curva**, tra neuroni lontani;
-- **ciclo**, da un neurone a sé stesso: esce da un lato ed entra in quello accanto. Si calcola per ultimo, per scegliere due lati liberi.
+- **ciclo**, da un neurone a sé stesso: esce da un lato ed entra in quello accanto. Si calcola per ultimo, per scegliere due lati liberi. È l'eccezione: un arco di cerchio di 240 gradi, perché una sola Bézier così piegata si deforma. Il centro `loopCenter` è scelto in modo che la freccia sia perpendicolare al lato.
 
 Se esiste anche la sinapsi opposta, le due si spostano ciascuna alla propria destra, come le corsie di una strada.
 

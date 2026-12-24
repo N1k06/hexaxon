@@ -143,6 +143,29 @@ TEST_CASE("what lies under a point") {
     CHECK(hit(3, 0.05).kind == Hit::Kind::Synapse);
     CHECK(hit(3, 0.12).kind == Hit::Kind::Nothing);
     CHECK(hit(4.58, 0).kind == Hit::Kind::Synapse);  // the arrow
-    const Point loop = pointOn(shape.synapses[2].path, 0.5);
+    const Point loop = pointAlong(shape.synapses[2], 0.5);
     CHECK(hit(loop.x, loop.y).index == 2);
+}
+
+TEST_CASE("a loop is a circle whose arrow is perpendicular to the side") {
+    Circuit c;
+    c.neurons = {{.id = 1, .position = {2, 1}}};
+    c.synapses = {{1, 1, 1, 1}};
+    const CircuitShape shape = shapeOf(c);
+    const SynapseShape& loop = shape.synapses[0];
+    const Point center = shape.centers[0];
+    REQUIRE(loop.kind == SynapseShape::Kind::Loop);
+    CHECK(loop.loopCenter.x == doctest::Approx(center.x));  // above the neuron
+    for (int i = 0; i <= 10; ++i) {
+        const Point p = pointAlong(loop, i / 10.0);
+        CHECK(distance(p, loop.loopCenter) == doctest::Approx(kLoopRadius));
+        CHECK(distance(p, center) > kApothem - 1e-9);
+        CHECK(hitTest(shape, p, 0.05).kind != Hit::Kind::Nothing);
+    }
+    CHECK(distance(loop.path[0], portOf(center, NW)) < 1e-9);
+    const Point n = sideNormal(NE);
+    CHECK(distance(loop.arrival, {-n.x, -n.y}) < 1e-9);
+    const Point tip{loop.path[3].x + loop.arrival.x * kArrowLength,
+                    loop.path[3].y + loop.arrival.y * kArrowLength};
+    CHECK(distance(tip, portOf(center, NE)) < 1e-9);
 }
