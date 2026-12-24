@@ -456,7 +456,7 @@ Se lì funziona, il problema è la cartella `build/`: è tutta rigenerabile e si
 | `emcmake` non trovato | `PATH` | aprire un terminale nuovo |
 | La versione web non si compila più | Emscripten aggiornato, e con lui GLFW per il browser | leggere il primo errore; il codice coinvolto è solo `src/browser.cpp` |
 | La pagina mostra una versione vecchia | copia conservata dal browser | ricaricare con Ctrl+Maiusc+R |
-| Aperta con doppio clic, la pagina resta su "Caricamento…" | il browser non carica WebAssembly da un file | servirla con `python3 -m http.server` |
+| La pagina non si avvia se aperta con doppio clic sul file | alcuni browser non caricano WebAssembly da disco; Firefox 162 lo fa | servirla con `python3 -m http.server -d build/web/site` |
 
 ### Aggiornare una libreria
 
