@@ -66,7 +66,11 @@ L'**ispettore** a destra mostra e modifica i campi della selezione. Con più ele
 - Comandi: avvia, pausa, passo, azzera. Velocità da 1 passo al secondo a "massima", scelta da un menu: 1, 2, 5, 10, 20, 50, 100, 1000, massima. All'avvio 10.
 - Si può modificare il circuito in qualunque momento. Se la modifica cambia il calcolo, la simulazione torna a prima di t = 0 e, se era in corsa, riparte da sola; se cambia solo il disegno, prosegue.
 - Con un neurone selezionato, `S` gli manda un impulso al passo successivo. Vale solo per la sessione in corso: gli stimoli permanenti si scrivono nell'ispettore.
-- Il **raster** in basso ha una riga per neurone osservato e una colonna per passo. Si osserva la selezione o, se è vuota, tutti i neuroni con etichetta.
+- Il **raster** in basso ha una riga per neurone osservato e una colonna per passo. Con due o più neuroni selezionati si osservano quelli; altrimenti tutti i neuroni con etichetta, più quello selezionato, che è in evidenza.
+- Il raster segue la simulazione e conserva gli ultimi 10.000 passi: la rotella scorre nel tempo, Maiusc+rotella tra le righe.
+- Un clic su un passo mette in pausa e riporta la simulazione a quel passo, rieseguendola da zero con gli stessi impulsi manuali. I passi successivi restano, attenuati, e si possono cliccare. Un nuovo impulso dato nel passato li cancella; Azzera cancella tutto.
+- Con un solo neurone selezionato, sotto il raster c'è il **grafico del suo potenziale**, con le stesse colonne e la soglia. Al passo dello spike mostra il valore raggiunto prima di tornare a zero.
+- Se il neurone selezionato ha appena sparato, l'ispettore elenca le **cause**: potenziale rimasto, stimolo o impulso, e ogni sinapsi da cui è arrivato uno spike, con peso e passo di partenza.
 
 ## File
 

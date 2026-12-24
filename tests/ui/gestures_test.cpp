@@ -92,10 +92,10 @@ public:
         frames(2);
     }
 
-    // Canvas: x from 0 to 1238, y from 48 to 1000.
+    // Canvas: x from 0 to 1238, y from 48 to 722. The raster starts at y = 724.
     ImVec2 at(Point p) const {
         const Point s = toScreen(state.camera, p);
-        return {static_cast<float>(619 + s.x), static_cast<float>(524 + s.y)};
+        return {static_cast<float>(619 + s.x), static_cast<float>(385 + s.y)};
     }
     ImVec2 at(Hex h) const { return at(toPlane(h)); }
     ImVec2 border(Hex h, int side = 0) const {
@@ -105,6 +105,13 @@ public:
     }
 
     // Row of the inspector for neurons or for synapses.
+    int rasterRow() const { return ui_.rasterRow; }
+
+    // Middle of a cell of the raster.
+    ImVec2 cell(int column, int row) const {
+        return {104.0f + 24.5f * static_cast<float>(column), 772.0f + 27.0f * static_cast<float>(row)};
+    }
+
     void setField(float y, const char* text) {
         click({1500, y});
         press(ImGuiKey_A, {ImGuiMod_Ctrl});
@@ -269,4 +276,57 @@ TEST_CASE("the question about unsaved changes") {
     CHECK(s.state.circuit.neurons.size() == 1);
     s.press(ImGuiKey_Delete);
     CHECK(s.state.circuit.neurons.empty());
+}
+
+TEST_CASE("clicking a step of the raster goes there; the wheel looks back") {
+    Screen s;
+    const std::filesystem::path root = HEXAXON_SOURCE_DIR;
+    update(s.state, OpenFile{root / "examples/detector.hxn"});
+    s.frames(2);
+    for (int i = 0; i < 32; ++i) update(s.state, StepOnce{});
+    s.frames(2);
+    s.click(s.cell(11, 2));
+    s.rest();
+    CHECK(s.state.session.lastStep() == 11);
+    CHECK(s.state.session.known() == 32);
+    s.click(s.cell(20, 0));  // forward again
+    s.rest();
+    CHECK(s.state.session.lastStep() == 20);
+    s.click(s.cell(40, 0));  // not simulated yet
+    s.rest();
+    CHECK(s.state.session.lastStep() == 20);
+    CHECK(s.state.circuit.neurons.size() == 8);
+
+    // 46 columns: after 200 steps the view shows 154-199; five notches back, 139.
+    for (int i = 0; i < 200; ++i) update(s.state, StepOnce{});
+    s.frames(2);
+    const std::int64_t end = s.state.session.known();
+    s.moveTo(s.cell(0, 0));
+    ImGui::GetIO().AddMouseWheelEvent(0, 5);
+    s.frames(2);
+    s.click(s.cell(0, 0));
+    s.rest();
+    CHECK(s.state.session.lastStep() == end - 46 - 15);
+}
+
+TEST_CASE("the raster scrolls to the row of the selected neuron, then leaves the user free") {
+    Screen s;
+    const std::filesystem::path root = HEXAXON_SOURCE_DIR;
+    update(s.state, OpenFile{root / "examples/rule110.hxn"});
+    s.frames(2);
+    CHECK(s.rasterRow() == 0);
+    const auto shown = observed(s.state);
+    const std::int32_t index = shown.back();
+    update(s.state, SelectNeuron{s.state.circuit.neurons[static_cast<std::size_t>(index)].id, false});
+    s.frames(2);
+    CHECK(s.rasterRow() > 0);
+    CHECK(s.rasterRow() < static_cast<int>(shown.size()));
+    const int there = s.rasterRow();
+    s.moveTo(s.cell(3, 1));
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Shift, true);
+    ImGui::GetIO().AddMouseWheelEvent(0, 2);
+    s.frames(3);
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Shift, false);
+    s.frames(2);
+    CHECK(s.rasterRow() == there - 2);
 }

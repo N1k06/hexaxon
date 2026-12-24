@@ -63,10 +63,10 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 ## Fase 4: Capire
 
-- [ ] Raster dei neuroni osservati, che scorre con il tempo
-- [ ] Grafico del potenziale del neurone selezionato, con la soglia
-- [ ] Clic su un passo del raster: la simulazione torna a quel passo (rieseguendo da zero)
-- [ ] Ispettore: per lo spike corrente, quali ingressi lo hanno causato
+- [x] Raster dei neuroni osservati, che scorre con il tempo
+- [x] Grafico del potenziale del neurone selezionato, con la soglia
+- [x] Clic su un passo del raster: la simulazione torna a quel passo (rieseguendo da zero)
+- [x] Ispettore: per lo spike corrente, quali ingressi lo hanno causato
 
 **Prova:** cambiare a caso una soglia in `detector` e trovare l'errore usando solo l'interfaccia.
 

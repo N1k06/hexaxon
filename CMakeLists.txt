@@ -45,6 +45,7 @@ add_library(ui STATIC
   src/ui/geometry.cpp
   src/ui/gestures.cpp
   src/ui/inspector.cpp
+  src/ui/raster.cpp
   src/ui/toolbar.cpp
   src/ui/ui.cpp)
 embed_font(ui assets/fonts/DejaVuSans.ttf dejavu_sans)

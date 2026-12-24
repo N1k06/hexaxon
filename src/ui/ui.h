@@ -42,6 +42,12 @@ struct UiState {
     };
     std::optional<Preview> preview;
 
+    // Raster: first step and row in view.
+    std::int64_t rasterStep = 0;
+    std::int64_t rasterFollowed = -1;  // last step the view has moved for
+    int rasterRow = 0;
+    std::int32_t rasterSelected = 0;  // last neuron whose row was brought into view
+
     std::string editedField;  // field of the inspector being typed, if any
     std::string editedText;
 };

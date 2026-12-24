@@ -2,6 +2,8 @@
 
 // One function per panel, called by drawUi.
 
+#include <string>
+
 #include <imgui.h>
 
 #include "ui/ui.h"
@@ -31,10 +33,12 @@ inline constexpr ImU32 kInhibits = IM_COL32(0xff, 0x7a, 0x33, 0xff);
 ImU32 withAlpha(ImU32 color, double alpha);
 
 inline constexpr float kToolbarHeight = 48;
+inline constexpr float kSeparator = 2;
 
 // Panels are drawn at the current ImGui cursor of a window that never moves.
 void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions);
 void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions);
+void drawRaster(const AppState& state, UiState& ui, ActionQueue& actions);
 void drawInspector(const AppState& state, UiState& ui, ActionQueue& actions);
 
 struct View;
@@ -59,6 +63,9 @@ struct View {
     }
     float pixels(double steps) const { return static_cast<float>(steps * camera.scale); }
 };
+
+// Label of a neuron, or its id if it has none.
+std::string displayName(const Neuron& neuron);
 
 // Synapses, neurons and spikes.
 void drawCircuit(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList);

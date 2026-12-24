@@ -19,6 +19,10 @@ double visibility(double scale, double gone, double full) {
     return std::clamp((scale - gone) / (full - gone), 0.0, 1.0);
 }
 
+std::string displayName(const Neuron& neuron) {
+    return neuron.label.empty() ? "neurone " + std::to_string(neuron.id) : neuron.label;
+}
+
 void setUpUi(UiState& ui) {
     ImFontAtlas& fonts = *ImGui::GetIO().Fonts;
     ui.regular = fonts.AddFontFromMemoryCompressedTTF(dejavu_sans_compressed_data,
@@ -125,9 +129,19 @@ void drawUi(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::EndChild();
 
     ImGui::SetCursorPos({0, top});
-    ImGui::BeginChild("canvas area", {viewport.Size.x - inspector - 2, 0}, 0,
-                      ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar);
+    const float width = viewport.Size.x - inspector - kSeparator;
+    const float raster = std::clamp(viewport.Size.y * 0.276f, 130.0f, 360.0f);
+    constexpr ImGuiWindowFlags kFixed =
+        ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar;
+    ImGui::BeginChild("canvas area", {width, viewport.Size.y - top - raster - kSeparator}, 0, kFixed);
     drawCanvas(state, ui, actions);
+    ImGui::EndChild();
+
+    ImGui::SetCursorPos({0, viewport.Size.y - raster});
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, color::kPanel);
+    ImGui::BeginChild("raster area", {width, raster}, 0, kFixed);
+    ImGui::PopStyleColor();
+    drawRaster(state, ui, actions);
     ImGui::EndChild();
 
     drawQuestion(state, actions);

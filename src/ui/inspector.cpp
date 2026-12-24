@@ -86,6 +86,28 @@ private:
         const bool fired = std::ranges::binary_search(simulator.spikes(), static_cast<std::int32_t>(index));
         value("Spike", fired ? "sì" : "no");
         ImGui::Dummy({0, 14});
+        if (const auto cause = session.explain(static_cast<std::int32_t>(index))) {
+            drawCause(neuron, *cause);
+        }
+    }
+
+    // The terms of the sum that crossed the threshold, as in docs/MODEL.md.
+    void drawCause(const Neuron& neuron, const Cause& cause) {
+        const auto signedText = [](std::int64_t n) {
+            return (n < 0 ? "−" : "+") + std::to_string(n < 0 ? -n : n);
+        };
+        title("Perché ha sparato");
+        if (cause.kept > 0) value("rimasto da prima", signedText(cause.kept));
+        if (cause.stimulus) value("stimolo", signedText(neuron.threshold));
+        if (cause.impulse) value("impulso manuale", signedText(neuron.threshold));
+        for (const Cause::Input& input : cause.inputs) {
+            const Neuron& source = state_.circuit.neurons[static_cast<std::size_t>(input.source)];
+            const std::string name = displayName(source) + " (t = " + std::to_string(input.sent) + ")";
+            value(name.c_str(), signedText(input.weight),
+                  input.weight > 0 ? color::kExcites : color::kInhibits);
+        }
+        value("Totale", std::to_string(cause.total) + " ≥ " + std::to_string(neuron.threshold));
+        ImGui::Dummy({0, 14});
     }
 
     void drawSynapses(const std::vector<const Synapse*>& synapses) {
@@ -100,7 +122,7 @@ private:
 
     std::string nameOf(std::int32_t id) const {
         const auto it = std::ranges::find(state_.circuit.neurons, id, &Neuron::id);
-        return it->label.empty() ? "neurone " + std::to_string(id) : it->label;
+        return displayName(*it);
     }
 
     void line(const std::string& text, ImU32 color) {
@@ -120,10 +142,15 @@ private:
     // Column where values begin.
     static float column() { return std::max(128.0f, ImGui::GetWindowWidth() * 0.47f); }
 
-    void value(const char* name, const std::string& text) {
+    void value(const char* name, const std::string& text, ImU32 color = color::kText) {
+        const ImVec2 corner = ImGui::GetCursorScreenPos();
+        ImGui::PushClipRect(corner, {ImGui::GetWindowPos().x + column() - 6, corner.y + 30}, true);
         line(name, color::kDimText);
+        ImGui::PopClipRect();
         ImGui::SameLine(column());
+        ImGui::PushStyleColor(ImGuiCol_Text, color);
         ImGui::TextUnformatted(text.c_str());
+        ImGui::PopStyleColor();
         ImGui::Dummy({0, 12});
     }
 
