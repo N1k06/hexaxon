@@ -102,6 +102,13 @@ Estensione `.hxn`, JSON leggibile. Esempi in `examples/`.
 - Lo stato della simulazione non si salva: basta rieseguirla.
 - `hexaxon file.hxn` apre il file all'avvio. Se non è valido la finestra si apre con il circuito vuoto e il messaggio d'errore.
 
+## Circuiti composti
+
+`sorting` e `turing` in `examples/` non vengono dallo script di riferimento: li compone `tests/app/composed.cpp` con le azioni dell'editor, inserendo gli altri esempi. Hanno etichetta solo i neuroni da guardare.
+
+- **`sorting`** (64 neuroni, 5 `comparator`): quattro treni compatti che partono insieme su `in1`–`in4` escono da `out1`–`out4`, dal più corto al più lungo, 42 passi dopo.
+- **`turing`** (151 neuroni: 8 `memory`, 8 `fsm`, 2 `detector` e 7 di raccordo): inverte i bit di un nastro di 8 celle, da sinistra a destra, e si ferma sulla prima cella vuota o oltre l'ultima. Il nastro si scrive con gli stimoli di `write1`–`write8`: nessuno per vuoto, `0` per 0, `0, 1` per 1. In ogni giro di 10 passi `cell1`–`cell8` sparano 0, 1 o 2 volte, con lo stesso significato. `head1`–`head8` mostrano la testina; `halt` spara una volta quando la macchina si ferma.
+
 ## Fuori dalla 1.0
 
 Apprendimento e plasticità, induzione automatica di circuiti, GPU, moduli gerarchici, versione web, percorsi delle sinapsi disegnati a mano, plugin, scripting, temi. Le idee rimandate stanno in fondo a `ROADMAP.md`.

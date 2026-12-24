@@ -75,8 +75,8 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 - [x] Copia, incolla, duplica, anche tra file diversi
 - [x] "Inserisci circuito…": il contenuto di un `.hxn` arriva come selezione da posizionare
 - [x] Ricerca di un neurone per etichetta
-- [ ] Rete di ordinamento a 4 ingressi composta con `comparator`, salvata in `examples/`
-- [ ] Macchina di Turing che inverte bit, composta con gli altri moduli, salvata in `examples/`
+- [x] Rete di ordinamento a 4 ingressi composta con `comparator`, salvata in `examples/`
+- [x] Macchina di Turing che inverte bit, composta con gli altri moduli, salvata in `examples/`
 
 **Prova:** la macchina di Turing si ferma con il nastro invertito, su più nastri iniziali.
 

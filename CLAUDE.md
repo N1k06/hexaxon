@@ -20,7 +20,7 @@ Se due documenti si contraddicono, o la richiesta contraddice un documento, ferm
 - Un'idea fuori fase va nel parcheggio della roadmap, in una riga.
 - `core` e `app` non includono ImGui, GLFW o OpenGL. La UI non modifica lo stato: emette `Action`.
 - Ogni comportamento di `core` e `app` ha un test. Per un bug, prima il test che fallisce.
-- `tests/golden/` ed `examples/` sono generati: non modificarli per far passare un test. Se una traccia sembra sbagliata, segnalalo.
+- `tests/golden/` ed `examples/` sono generati da `tools/reference_model.py`, tranne `sorting.hxn` e `turing.hxn`, scritti da `compose_examples`: non modificarli per far passare un test. Se una traccia sembra sbagliata, segnalalo.
 - `docs/MODEL.md` cambia solo su richiesta esplicita, insieme a `tools/reference_model.py`.
 - Codice, identificatori e messaggi di commit in inglese. Interfaccia e documenti in italiano.
 - Commit piccoli, uno per casella della roadmap quando possibile. Spunta la casella nello stesso commit.

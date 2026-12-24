@@ -25,6 +25,19 @@ target_compile_definitions(app_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURC
 target_link_libraries(app_tests PRIVATE app doctest::doctest_with_main hexaxon_warnings)
 add_test(NAME app COMMAND app_tests)
 
+# Slow with sanitizers: on its own it runs beside the others.
+add_executable(composed_tests app/composed.cpp app/composed_test.cpp)
+target_include_directories(composed_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(composed_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(composed_tests PRIVATE app doctest::doctest_with_main hexaxon_warnings)
+add_test(NAME composed COMMAND composed_tests)
+
+# Run by hand after changing composed.cpp: writes examples/sorting.hxn and turing.hxn.
+add_executable(compose_examples app/compose_examples.cpp app/composed.cpp)
+target_include_directories(compose_examples PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(compose_examples PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(compose_examples PRIVATE app hexaxon_warnings)
+
 add_executable(ui_tests
   ui/geometry_test.cpp
   ui/gestures_test.cpp)
