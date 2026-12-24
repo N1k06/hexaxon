@@ -35,3 +35,6 @@ target_link_libraries(hexaxon PRIVATE ui app imgui_glfw_opengl3 hexaxon_warnings
 if(HEXAXON_SANITIZE)
   target_sources(hexaxon PRIVATE src/lsan_suppressions.cpp)
 endif()
+
+enable_testing()
+add_subdirectory(tests)

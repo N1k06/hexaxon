@@ -20,7 +20,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 - [x] Repository git, struttura delle cartelle e librerie come in `ARCHITECTURE.md`
 - [x] Configurazioni CMake `debug` (con ASan e UBSan) e `release` in `CMakePresets.json`
 - [x] Finestra con un esagono disegnato tramite `ImDrawList`
-- [ ] Un test doctest per `core` e uno per `app`
+- [x] Un test doctest per `core` e uno per `app`
 - [ ] Comandi verificati e scritti in `CLAUDE.md`
 
 **Prova:** da una copia pulita, i comandi di `CLAUDE.md` compilano, passano i test e aprono la finestra.
