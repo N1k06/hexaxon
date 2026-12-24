@@ -103,7 +103,7 @@ Firefox e Chromium recenti, solo su computer: niente telefoni e gesti touch. La 
 - [ ] Creare il repository su GitHub
 - [ ] Pubblicare la versione web su GitHub Pages
 
-Da decidere prima di cominciare: codice pubblico o solo il sito, email nei commit, licenza, pubblicazione a mano o automatica.
+Codice e sito pubblici, licenza MIT. Il sito si aggiorna da solo a ogni push su `master`, se i test passano.
 
 **Prova:** la pagina pubblicata si apre in Firefox e in Chromium, e `turing` si ferma con il nastro invertito.
 

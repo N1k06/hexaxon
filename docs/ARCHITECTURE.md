@@ -89,3 +89,4 @@ Una riga ciascuna, si aggiunge in fondo. Per cambiarne una se ne scrive una nuov
 | 12 | La cronologia conserva gli spike e una copia dello stato ogni 100 passi; il grafico del potenziale si ricalcola da lì | conservare il potenziale di tutti i neuroni a ogni passo costerebbe centinaia di MB con reti grandi; per tornare a un passo si riesegue da zero |
 | 13 | Nel browser GLFW è la porta `contrib.glfw3`, nella versione che arriva con Emscripten | quella incorporata non ha gli appunti; è la scelta consigliata da ImGui |
 | 14 | Nel browser i file aperti e salvati passano da una copia nella memoria della pagina | `app` legge e scrive percorsi come sul desktop; caricare e scaricare restano in `browser.cpp` |
+| 15 | Il sito lo compila e lo pubblica una GitHub Action, solo se i test in WebAssembly passano; la versione di Emscripten è fissata lì | non può uscire una versione rotta, e si aggiorna senza passaggi a mano |
