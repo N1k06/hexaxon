@@ -97,6 +97,15 @@ Firefox e Chromium recenti, solo su computer: niente telefoni e gesti touch. La 
 
 **Prova:** in Firefox si apre `turing` dal menu, si cambia il nastro e la macchina si ferma con il nastro invertito. Poi si salva il file e lo si riapre nell'app desktop.
 
+## Fase 7: Pubblicazione
+
+- [ ] Creare il repository su GitHub
+- [ ] Pubblicare la versione web su GitHub Pages
+
+Da decidere prima di cominciare: codice pubblico o solo il sito, email nei commit, licenza, pubblicazione a mano o automatica.
+
+**Prova:** la pagina pubblicata si apre in Firefox e in Chromium, e `turing` si ferma con il nastro invertito.
+
 ---
 
 ## Parcheggio
