@@ -28,10 +28,13 @@ Se due documenti si contraddicono, o la richiesta contraddice un documento, ferm
 
 ## Comandi
 
-Da completare e verificare nella fase 0.
+Il primo configure scarica le librerie: serve la rete.
 
 ```
 cmake --preset debug && cmake --build --preset debug
 ctest --preset debug
+./build/debug/hexaxon
 python3 tools/reference_model.py --check
 ```
+
+`debug` include ASan e UBSan. Per la versione ottimizzata si usa `release` al posto di `debug`.
