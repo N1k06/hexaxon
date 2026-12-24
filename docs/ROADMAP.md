@@ -85,14 +85,15 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 Firefox e Chromium recenti, solo su computer: niente telefoni e gesti touch. La pagina si prova su `localhost`; pubblicarla è fuori dalla fase.
 
-- [ ] Preset `web` con Emscripten: gli stessi sorgenti producono una pagina statica
-- [ ] I test di `core`, `app` e circuiti composti passano anche in WebAssembly, con le stesse tracce golden
-- [ ] La pagina disegna con WebGL 2 e segue dimensione e scala della finestra
-- [ ] Apri e Inserisci leggono un file scelto dall'utente; Salva lo scarica
-- [ ] Copia e incolla con gli appunti del browser, anche verso l'app desktop
-- [ ] Scorciatoie: quelle del browser non interferiscono; avviso se si chiude la scheda con modifiche non salvate
-- [ ] Menu "Esempi", solo nel web, con i nove circuiti inclusi nella pagina
-- [ ] Misura con 10.000 neuroni e 100.000 sinapsi: si scrive il risultato, senza un minimo da raggiungere
+- [x] Preset `web` con Emscripten: gli stessi sorgenti producono una pagina statica
+- [x] I test di `core`, `app` e circuiti composti passano anche in WebAssembly, con le stesse tracce golden
+- [x] La pagina disegna con WebGL 2 e segue dimensione e scala della finestra
+- [x] Apri e Inserisci leggono un file scelto dall'utente; Salva lo scarica
+- [x] Copia e incolla con gli appunti del browser, anche verso l'app desktop
+- [x] Scorciatoie: quelle del browser non interferiscono; avviso se si chiude la scheda con modifiche non salvate
+- [x] Menu "Esempi", solo nel web, con i nove circuiti inclusi nella pagina
+- [x] Misura con 10.000 neuroni e 100.000 sinapsi: si scrive il risultato, senza un minimo da raggiungere
+  - Motore in Node: 5.800 passi/s. Pagina in Firefox: circa 15 ms per frame, tra calcolo e invio dei dati alla grafica. Con la grafica emulata in software il frame dura 185 ms; su una GPU vera non è misurato.
 
 **Prova:** in Firefox si apre `turing` dal menu, si cambia il nastro e la macchina si ferma con il nastro invertito. Poi si salva il file e lo si riapre nell'app desktop.
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Hexaxon</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14171f; color: #e8eaf0; font: 16px sans-serif; }
+  #canvas { display: block; outline: none; }
+  #status { position: absolute; inset: 0; display: grid; place-content: center; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+<div id="status">Caricamento…</div>
+<script>
+  const status = document.getElementById('status');
+  const failed = () => { status.textContent = 'Hexaxon non si avvia: serve un browser recente con WebGL 2.'; };
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    onRuntimeInitialized: () => { status.textContent = ''; },
+    onAbort: failed,
+    onExit: failed,
+  };
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

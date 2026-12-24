@@ -1,3 +1,8 @@
+if(EMSCRIPTEN)
+  # Tests run in Node and read the files of the repository.
+  add_link_options(-sNODERAWFS=1 -sEXIT_RUNTIME=1)
+endif()
+
 # Each test binary links only the library it tests, so a forbidden dependency fails to build.
 add_executable(core_tests
   core/hex_test.cpp

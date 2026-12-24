@@ -37,4 +37,12 @@ ctest --preset debug
 python3 tools/reference_model.py --check
 ```
 
+Versione web, con `emscripten` e `nodejs` installati; i test girano in Node:
+
+```
+emcmake cmake --preset web && cmake --build --preset web
+ctest --preset web
+python3 -m http.server -d build/web/site
+```
+
 `debug` include ASan e UBSan. Per la versione ottimizzata si usa `release` al posto di `debug`.

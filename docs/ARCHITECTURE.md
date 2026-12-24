@@ -28,7 +28,10 @@ Tre librerie statiche e un eseguibile. Le dipendenze vanno solo verso il basso e
 
 ```
 src/
-  main.cpp      finestra, contesto OpenGL, ciclo dei frame
+  main.cpp      contesto OpenGL e frame, uguali ovunque
+  platform.h    ciò che cambia con il sistema: finestre file, appunti, salvataggio, ciclo
+                lo realizzano desktop.cpp e browser.cpp, uno per build
+  web/          la pagina che ospita la versione web
   ui/           canvas, ispettore, raster, barra       → app, core, ImGui
   app/          AppState, Action, update, History, tick → core
   core/         Circuit, coordinate esagonali,
@@ -59,9 +62,9 @@ tests/          core e app, più tests/golden/
 
 ## Vincoli
 
-- **C++20, CMake ≥ 3.24.** Dipendenze con `FetchContent` a versione fissa: Dear ImGui v1.93.1, GLFW 3.4, nlohmann/json v3.12.0, doctest v2.5.3. Dalla fase 3 anche nativefiledialog-extended v1.4.1. Nessun'altra senza una decisione scritta qui sotto.
-- **OpenGL 3.0 con il backend `imgui_impl_opengl3`**; si disegna solo con `ImDrawList`, senza shader propri.
-- **Un solo thread.** Il corpo del ciclo è una funzione `frame()` senza attese, così resta possibile la versione web.
+- **C++20, CMake ≥ 3.24.** Dipendenze con `FetchContent` a versione fissa: Dear ImGui v1.93.1, GLFW 3.4, nlohmann/json v3.12.0, doctest v2.5.3. Dalla fase 3 anche nativefiledialog-extended v1.4.1. Per il web, Emscripten con la porta `contrib.glfw3`. Nessun'altra senza una decisione scritta qui sotto.
+- **OpenGL 3.0, WebGL 2 nel browser, con il backend `imgui_impl_opengl3`**; si disegna solo con `ImDrawList`, senza shader propri.
+- **Un solo thread.** Il corpo del ciclo è una funzione `frame()` senza attese: nel browser la chiama la pagina.
 - **Nessuna virgola mobile in `core/`**, a parte la conversione tra coordinate esagonali e piane.
 - **Layout fisso**: niente finestre ImGui mobili.
 - Interfaccia nitida anche con scala 2.0 su Wayland.
@@ -84,3 +87,5 @@ Una riga ciascuna, si aggiunge in fondo. Per cambiarne una se ne scrive una nuov
 | 10 | Le finestre Apri e Salva passano dal portale di sistema (`NFD_PORTAL`) | l'app dipende solo da D-Bus invece che da GTK |
 | 11 | `app` chiede una finestra di file con un campo dello stato, `main` la apre e risponde con un'azione | `app` resta senza dipendenze di sistema e l'avviso sulle modifiche non salvate si prova senza finestra |
 | 12 | La cronologia conserva gli spike e una copia dello stato ogni 100 passi; il grafico del potenziale si ricalcola da lì | conservare il potenziale di tutti i neuroni a ogni passo costerebbe centinaia di MB con reti grandi; per tornare a un passo si riesegue da zero |
+| 13 | Nel browser GLFW è la porta `contrib.glfw3`, nella versione che arriva con Emscripten | quella incorporata non ha gli appunti; è la scelta consigliata da ImGui |
+| 14 | Nel browser i file aperti e salvati passano da una copia nella memoria della pagina | `app` legge e scrive percorsi come sul desktop; caricare e scaricare restano in `browser.cpp` |

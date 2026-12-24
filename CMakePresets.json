@@ -18,11 +18,13 @@
       "name": "release",
       "inherits": "base",
       "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "HEXAXON_SANITIZE": "OFF"}
-    }
+    },
+    {"name": "web", "inherits": "release"}
   ],
   "buildPresets": [
     {"name": "debug", "configurePreset": "debug"},
-    {"name": "release", "configurePreset": "release"}
+    {"name": "release", "configurePreset": "release"},
+    {"name": "web", "configurePreset": "web"}
   ],
   "testPresets": [
     {
@@ -35,6 +37,12 @@
     {
       "name": "release",
       "configurePreset": "release",
+      "output": {"outputOnFailure": true},
+      "execution": {"noTestsAction": "error"}
+    },
+    {
+      "name": "web",
+      "configurePreset": "web",
       "output": {"outputOnFailure": true},
       "execution": {"noTestsAction": "error"}
     }

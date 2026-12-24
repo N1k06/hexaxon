@@ -11,6 +11,12 @@ if(HEXAXON_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
+if(EMSCRIPTEN)
+  # Reading a wrong file relies on exceptions, which Emscripten leaves out.
+  add_compile_options(-fwasm-exceptions)
+  add_link_options(-fwasm-exceptions -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1MB)
+endif()
+
 include(cmake/dependencies.cmake)
 
 add_library(hexaxon_warnings INTERFACE)
@@ -53,8 +59,24 @@ embed_font(ui assets/fonts/DejaVuSans-Bold.ttf dejavu_sans_bold)
 target_include_directories(ui PUBLIC src)
 target_link_libraries(ui PUBLIC app core imgui PRIVATE hexaxon_warnings)
 
-add_executable(hexaxon src/main.cpp src/desktop.cpp)
-target_link_libraries(hexaxon PRIVATE ui app imgui_glfw_opengl3 nfd hexaxon_warnings)
+add_executable(hexaxon src/main.cpp)
+target_link_libraries(hexaxon PRIVATE ui app imgui_glfw_opengl3 hexaxon_warnings)
+if(EMSCRIPTEN)
+  # A static page in build/web/site, with the examples inside.
+  target_sources(hexaxon PRIVATE src/browser.cpp)
+  file(GLOB examples CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/examples/*.hxn)
+  set_target_properties(hexaxon PROPERTIES
+    OUTPUT_NAME index SUFFIX .html RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/site
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/web/index.html;${examples}")
+  target_link_options(hexaxon PRIVATE
+    -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sENVIRONMENT=web
+    -sEXPORTED_RUNTIME_METHODS=ccall -sFORCE_FILESYSTEM=1
+    "SHELL:--shell-file ${CMAKE_CURRENT_SOURCE_DIR}/src/web/index.html"
+    "SHELL:--embed-file ${CMAKE_CURRENT_SOURCE_DIR}/examples@/examples")
+else()
+  target_sources(hexaxon PRIVATE src/desktop.cpp)
+  target_link_libraries(hexaxon PRIVATE nfd)
+endif()
 if(HEXAXON_SANITIZE)
   target_sources(hexaxon PRIVATE src/lsan_suppressions.cpp)
 endif()

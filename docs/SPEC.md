@@ -109,6 +109,16 @@ Estensione `.hxn`, JSON leggibile. Esempi in `examples/`.
 - **`sorting`** (64 neuroni, 5 `comparator`): quattro treni compatti che partono insieme su `in1`–`in4` escono da `out1`–`out4`, dal più corto al più lungo, 42 passi dopo.
 - **`turing`** (151 neuroni: 8 `memory`, 8 `fsm`, 2 `detector` e 7 di raccordo): inverte i bit di un nastro di 8 celle, da sinistra a destra, e si ferma sulla prima cella vuota o oltre l'ultima. Il nastro si scrive con gli stimoli di `write1`–`write8`: nessuno per vuoto, `0` per 0, `0, 1` per 1. In ogni giro di 10 passi `cell1`–`cell8` sparano 0, 1 o 2 volte, con lo stesso significato. `head1`–`head8` mostrano la testina; `halt` spara una volta quando la macchina si ferma.
 
+## Nel browser
+
+La stessa applicazione gira in una pagina statica, in Firefox e Chromium recenti con WebGL 2, solo su computer. Cambia questo:
+
+- **File**: Salva scarica ogni volta un file, Salva con nome chiede prima il nome. L'app non sa se lo scaricamento è andato a buon fine. Aprire un file ne legge una copia: l'originale non cambia.
+- **Esempi**: un sottomenu di File apre i circuiti di `examples/`, inclusi nella pagina.
+- **Appunti**: come sul desktop; Incolla dal menu può chiedere un permesso. La pagina deve stare su HTTPS o `localhost`.
+- **Tastiera**: Ctrl+N è del browser, quindi Nuovo sta solo nel menu. Restano al browser anche i tasti funzione e le altre combinazioni che l'app non usa.
+- **Chiudere la scheda** con modifiche non salvate fa comparire l'avviso del browser.
+
 ## Fuori dalla 1.0
 
 Apprendimento e plasticità, induzione automatica di circuiti, GPU, moduli gerarchici, percorsi delle sinapsi disegnati a mano, plugin, scripting, temi. Le idee rimandate stanno in fondo a `ROADMAP.md`.
