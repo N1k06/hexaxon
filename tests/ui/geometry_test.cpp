@@ -94,9 +94,13 @@ TEST_CASE("contacts, curves and loops of the detector are drawn as in canvas.png
     starts(1, 5, SE);
     starts(1, 2, E);
     starts(6, 8, SE);
-    starts(2, 2, NW);  // loop above
-    starts(6, 6, NW);
-    starts(7, 7, E);   // loop on the right: the sides above are taken
+    const auto loops = [&](int id, Side side) {
+        const Point start = find(c, shape, id, id).path[0];
+        CHECK(distance(start, portOf(center(id), side)) == doctest::Approx(kLoopInset));
+    };
+    loops(2, NW);  // above
+    loops(6, NW);
+    loops(7, E);   // on the right: the sides above are taken
     CHECK(find(c, shape, 1, 2).kind == SynapseShape::Kind::Curve);
     CHECK(find(c, shape, 2, 2).kind == SynapseShape::Kind::Loop);
 
@@ -162,10 +166,14 @@ TEST_CASE("a loop is a circle whose arrow is perpendicular to the side") {
         CHECK(distance(p, center) > kApothem - 1e-9);
         CHECK(hitTest(shape, p, 0.05).kind != Hit::Kind::Nothing);
     }
-    CHECK(distance(loop.path[0], portOf(center, NW)) < 1e-9);
     const Point n = sideNormal(NE);
     CHECK(distance(loop.arrival, {-n.x, -n.y}) < 1e-9);
     const Point tip{loop.path[3].x + loop.arrival.x * kArrowLength,
                     loop.path[3].y + loop.arrival.y * kArrowLength};
-    CHECK(distance(tip, portOf(center, NE)) < 1e-9);
+    // Both ends touch their side, as far from the vertex.
+    const Point top = hexagon(center, kApothem)[0];
+    CHECK(distance(tip, portOf(center, NE)) == doctest::Approx(kLoopInset));
+    CHECK(distance(loop.path[0], portOf(center, NW)) == doctest::Approx(kLoopInset));
+    CHECK(distance(tip, top) == doctest::Approx(distance(loop.path[0], top)));
+    CHECK(distance(tip, top) < distance(portOf(center, NE), top));
 }

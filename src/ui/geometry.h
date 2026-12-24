@@ -18,9 +18,11 @@ inline constexpr double kLaneOffset = 0.09;   // of the two curves between the s
 inline constexpr double kBridgeHalfWidth = 0.173;
 inline constexpr double kArrowLength = 0.15;  // room left for the arrow or the bar
 
-// A self-loop is an arc of a circle, clockwise from the middle of a side to the
-// arrow on the next one. The center, beyond the vertex between them, is where
+// A self-loop is an arc of a circle, clockwise from a side to the arrow on the
+// next one. Its ends are closer to the vertex between them than the middle of
+// the sides, by kLoopInset: more makes it smaller. The center, beyond the vertex, is where
 // the arrow is perpendicular to its side; the arc is then always 240 degrees.
+inline constexpr double kLoopInset = 0.05;
 inline constexpr double kLoopCenter = (kApothem + kArrowLength / 2) * 2 * std::numbers::inv_sqrt3;
 inline constexpr double kLoopSweep = 4 * std::numbers::pi / 3;
 extern const double kLoopRadius;

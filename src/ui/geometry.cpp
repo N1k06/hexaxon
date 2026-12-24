@@ -8,7 +8,7 @@
 
 namespace hexaxon {
 
-const double kLoopRadius = std::hypot(kArrowLength / 2, kLoopCenter / 2);
+const double kLoopRadius = std::hypot(kArrowLength / 2, kLoopCenter / 2 - kLoopInset);
 
 namespace {
 
@@ -257,7 +257,7 @@ CircuitShape shapeOf(const Circuit& circuit) {
         const Point a = sideNormal(out);
         const Point b = sideNormal(in);
         s.loopCenter = plus(center, {a.x + b.x, a.y + b.y}, kLoopCenter * std::numbers::inv_sqrt3);
-        s.path.fill(plus(center, a, kApothem));
+        s.path.fill(plus(plus(center, a, kApothem), {-a.y, a.x}, kLoopInset));
         s.path[3] = pointAlong(s, 1);
         s.arrival = {-b.x, -b.y};
     }

@@ -581,7 +581,7 @@ Quasi ogni sinapsi è una curva di Bézier cubica: parte perpendicolare al lato 
 
 - **contatto**, tra vicini: un segmento, disegnato come ponte;
 - **curva**, tra neuroni lontani;
-- **ciclo**, da un neurone a sé stesso: esce da un lato ed entra in quello accanto. Si calcola per ultimo, per scegliere due lati liberi. È l'eccezione: un arco di cerchio di 240 gradi, perché una sola Bézier così piegata si deforma. Il centro `loopCenter` è scelto in modo che la freccia sia perpendicolare al lato.
+- **ciclo**, da un neurone a sé stesso: esce da un lato ed entra in quello accanto. Si calcola per ultimo, per scegliere due lati liberi. È l'eccezione: un arco di cerchio di 240 gradi, perché una sola Bézier così piegata si deforma. Il centro `loopCenter` è scelto in modo che la freccia sia perpendicolare al lato; la grandezza si regola con `kLoopInset`.
 
 Se esiste anche la sinapsi opposta, le due si spostano ciascuna alla propria destra, come le corsie di una strada.
 
