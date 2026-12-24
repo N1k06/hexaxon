@@ -7,8 +7,9 @@
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
+#include "app/state.h"
 #include "app/window_title.h"
-#include "ui/canvas.h"
+#include "ui/ui.h"
 
 namespace {
 
@@ -17,13 +18,18 @@ void onGlfwError(int code, const char* description) {
 }
 
 // One iteration of the main loop. It never waits, so a web build stays possible.
-void frame(GLFWwindow* window) {
+void frame(GLFWwindow* window, hexaxon::AppState& state, hexaxon::UiState& ui) {
     glfwPollEvents();
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    hexaxon::drawCanvas();
+    hexaxon::ActionQueue actions;
+    hexaxon::drawUi(state, ui, actions);
+    for (const hexaxon::Action& action : actions) {
+        hexaxon::update(state, action);
+    }
+    hexaxon::tick(state, ImGui::GetIO().DeltaTime);
 
     ImGui::Render();
     int width = 0;
@@ -57,14 +63,15 @@ int main() {
 
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;  // fixed layout, nothing to remember
-    // Wayland reports the real scale only after the first frame, which would trip
-    // ImGui's automatic choice between its bitmap and scalable default fonts.
-    ImGui::GetIO().Fonts->AddFontDefaultVector();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 130");
 
+    hexaxon::UiState ui;
+    hexaxon::setUpUi(ui);
+    hexaxon::AppState state;
+
     while (!glfwWindowShouldClose(window)) {
-        frame(window);
+        frame(window, state, ui);
         glfwSwapBuffers(window);
     }
 

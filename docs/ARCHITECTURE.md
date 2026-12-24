@@ -54,7 +54,7 @@ tests/          core e app, più tests/golden/
 ### ui
 
 - Una funzione per pannello, `(const AppState&, UiState&, ActionQueue&)`.
-- `UiState` contiene solo gesti a metà (trascinamento, rettangolo, testo in digitazione). Un trascinamento diventa una sola azione, e quindi un solo annulla, al rilascio.
+- `UiState` contiene solo gesti a metà (trascinamento, rettangolo, testo in digitazione), i font e la geometria derivata dal circuito (decisione 9). Un trascinamento diventa una sola azione, e quindi un solo annulla, al rilascio.
 - La geometria del canvas (porte, curve, hit test) sta in funzioni pure separate dal disegno, così si può provare.
 
 ## Vincoli
@@ -79,3 +79,5 @@ Una riga ciascuna, si aggiunge in fondo. Per cambiarne una se ne scrive una nuov
 | 5 | Nessuna GPU nella 1.0 | con i numeri della riga 3 non serve |
 | 6 | La vicinanza crea sinapsi esplicite, non è essa stessa una sinapsi | file e motore restano indipendenti dalla geometria; peso, segno e verso di un contatto si modificano come gli altri |
 | 7 | Verso dei contatti dato dalla posizione | non dipende dall'ordine di disegno, e i moduli accostati si collegano da sinistra a destra |
+| 8 | Font DejaVu Sans, normale e grassetto, in `assets/fonts/` e incorporato nell'eseguibile | quello integrato in ImGui non ha −, → e le lettere greche |
+| 9 | La geometria del canvas si calcola una volta per ogni revisione del circuito e si conserva in `UiState` | ricalcolarla a ogni frame costa troppo con 100.000 sinapsi; dipende solo dal circuito, quindi non può divergere |

@@ -25,8 +25,8 @@ Riferimenti visivi: `canvas.png` e `contacts.png`. Valgono per forme, colori e d
 - **Porte**: i lati sono i punti di attacco delle sinapsi. Il lato lo sceglie il programma, il più vicino alla direzione dell'altro neurone. L'utente non sceglie porte e non traccia percorsi.
 - **Sinapsi tra neuroni non confinanti**: curva che esce ed entra perpendicolare ai lati. Eccitatoria blu con freccia, inibitoria arancione con barretta: si distinguono anche senza colore. Il peso è scritto se diverso da ±1, il ritardo se diverso da 1 (`d9`).
 - **Andata e ritorno** tra due neuroni: le due curve si scostano ai lati. **Autosinapsi**: cappio su due lati adiacenti liberi.
-- **In simulazione**: chi spara è giallo pieno; il riempimento dal basso mostra v/θ; un neurone refrattario è attenuato. Uno spike su una sinapsi con ritardo d avanza lungo la curva di 1/d a ogni passo.
-- La camera fa pan e zoom verso il cursore. Quando si riduce molto, etichette e puntini svaniscono.
+- **In simulazione**: chi spara è giallo pieno; il riempimento dal basso mostra v/θ; un neurone refrattario è attenuato. Uno spike su una sinapsi con ritardo d avanza lungo la curva di 1/d a ogni passo, scorrendo in modo continuo tra un passo e l'altro; in pausa sta nella posizione esatta del passo.
+- La camera fa pan e zoom verso il cursore. Quando si riduce molto, etichette e puntini svaniscono. Da molto lontano, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee sottili senza spike in viaggio.
 
 ## Contatti
 
@@ -61,7 +61,7 @@ L'**ispettore** a destra mostra e modifica i campi della selezione. Con più ele
 
 ## Simulazione
 
-- Comandi: avvia, pausa, passo, azzera. Velocità da 1 passo al secondo a "massima".
+- Comandi: avvia, pausa, passo, azzera. Velocità da 1 passo al secondo a "massima", scelta da un menu: 1, 2, 5, 10, 20, 50, 100, 1000, massima. All'avvio 10.
 - Si può modificare il circuito in qualunque momento. Se la modifica cambia il calcolo, la simulazione torna a prima di t = 0; se cambia solo il disegno, prosegue.
 - Con un neurone selezionato, `S` gli manda un impulso al passo successivo. Vale solo per la sessione in corso: gli stimoli permanenti si scrivono nell'ispettore.
 - Il **raster** in basso ha una riga per neurone osservato e una colonna per passo. Si osserva la selezione o, se è vuota, tutti i neuroni con etichetta.
@@ -89,6 +89,7 @@ Estensione `.hxn`, JSON leggibile. Esempi in `examples/`.
 - Un file non valido (campo fuori intervallo, id o posizione doppi, sinapsi verso un neurone inesistente, versione sconosciuta) non viene aperto. Il messaggio dice quale elemento è sbagliato e il circuito corrente resta intatto.
 - Aprire e salvare senza modifiche produce lo stesso contenuto. Si scrive sempre nella forma degli esempi, con tutti i campi espliciti: un file già in questa forma resta identico byte per byte.
 - Lo stato della simulazione non si salva: basta rieseguirla.
+- `hexaxon file.hxn` apre il file all'avvio. Se non è valido la finestra si apre con il circuito vuoto e il messaggio d'errore.
 
 ## Fuori dalla 1.0
 

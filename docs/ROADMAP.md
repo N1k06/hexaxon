@@ -39,11 +39,11 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 ## Fase 2: Vedere
 
 - [x] `AppState`, `Action`, `update`, `tick`
-- [ ] Griglia puntinata, pan, zoom
-- [ ] Neuroni e sinapsi come in `canvas.png`, contatti come in `contacts.png`
+- [x] Griglia puntinata, pan, zoom
+- [x] Neuroni e sinapsi come in `canvas.png`, contatti come in `contacts.png`
 - [ ] Apertura di un file da riga di comando
 - [ ] Avvia, pausa, passo, azzera, velocità
-- [ ] Stato visibile: spike, riempimento, refrattarietà, spike in viaggio
+- [x] Stato visibile: spike, riempimento, refrattarietà, spike in viaggio
 
 **Prova:** `hexaxon examples/rule110.hxn` e gli altri sei; si segue a occhio uno spike dall'ingresso all'uscita del rivelatore.
 

@@ -37,7 +37,13 @@ add_library(app STATIC
 target_include_directories(app PUBLIC src)
 target_link_libraries(app PUBLIC core PRIVATE hexaxon_warnings)
 
-add_library(ui STATIC src/ui/canvas.cpp)
+add_library(ui STATIC
+  src/ui/canvas.cpp
+  src/ui/circuit_view.cpp
+  src/ui/geometry.cpp
+  src/ui/ui.cpp)
+embed_font(ui assets/fonts/DejaVuSans.ttf dejavu_sans)
+embed_font(ui assets/fonts/DejaVuSans-Bold.ttf dejavu_sans_bold)
 target_include_directories(ui PUBLIC src)
 target_link_libraries(ui PUBLIC app core imgui PRIVATE hexaxon_warnings)
 

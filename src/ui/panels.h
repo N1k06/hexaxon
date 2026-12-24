@@ -1,0 +1,60 @@
+#pragma once
+
+// One function per panel, called by drawUi.
+
+#include <imgui.h>
+
+#include "ui/ui.h"
+
+namespace hexaxon {
+
+namespace color {
+inline constexpr ImU32 kBackground = IM_COL32(0x14, 0x17, 0x1f, 0xff);
+inline constexpr ImU32 kPanel = IM_COL32(0x1e, 0x22, 0x2c, 0xff);
+inline constexpr ImU32 kButton = IM_COL32(0x32, 0x37, 0x46, 0xff);
+inline constexpr ImU32 kActive = IM_COL32(0x35, 0x54, 0x80, 0xff);
+inline constexpr ImU32 kText = IM_COL32(0xe8, 0xea, 0xf0, 0xff);
+inline constexpr ImU32 kDimText = IM_COL32(0x8a, 0x92, 0xa3, 0xff);
+inline constexpr ImU32 kError = IM_COL32(0x8c, 0x2f, 0x2f, 0xff);
+inline constexpr ImU32 kGridDot = IM_COL32(0x5a, 0x63, 0x78, 0xff);
+inline constexpr ImU32 kNeuron = IM_COL32(0x26, 0x2b, 0x38, 0xff);
+inline constexpr ImU32 kOutline = IM_COL32(0x8a, 0x92, 0xa3, 0xff);
+inline constexpr ImU32 kLevel = IM_COL32(0x7b, 0x6b, 0x3a, 0xff);
+inline constexpr ImU32 kSpike = IM_COL32(0xff, 0xd2, 0x3f, 0xff);
+inline constexpr ImU32 kDarkText = IM_COL32(0x14, 0x17, 0x1f, 0xff);
+inline constexpr ImU32 kExcites = IM_COL32(0x4d, 0xa3, 0xff, 0xff);
+inline constexpr ImU32 kInhibits = IM_COL32(0xff, 0x7a, 0x33, 0xff);
+}  // namespace color
+
+ImU32 withAlpha(ImU32 color, double alpha);
+
+inline constexpr float kToolbarHeight = 48;
+
+// Panels are drawn at the current ImGui cursor of a window that never moves.
+void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions);
+void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions);
+
+// Canvas area on screen, with the camera that looks at it.
+struct View {
+    const Camera& camera;
+    ImVec2 min;
+    ImVec2 max;
+
+    ImVec2 toScreen(Point plane) const {
+        const Point p = hexaxon::toScreen(camera, plane);
+        return {(min.x + max.x) / 2 + static_cast<float>(p.x),
+                (min.y + max.y) / 2 + static_cast<float>(p.y)};
+    }
+    Point fromCenter(ImVec2 screen) const {
+        return {screen.x - (min.x + max.x) / 2, screen.y - (min.y + max.y) / 2};
+    }
+    float pixels(double steps) const { return static_cast<float>(steps * camera.scale); }
+};
+
+// Synapses, neurons and spikes.
+void drawCircuit(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList);
+
+// 0 when the scale is at most `gone`, 1 when it is at least `full`.
+double visibility(double scale, double gone, double full);
+
+}  // namespace hexaxon

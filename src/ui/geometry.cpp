@@ -1,0 +1,202 @@
+#include "ui/geometry.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <numbers>
+#include <unordered_map>
+
+namespace hexaxon {
+
+namespace {
+
+constexpr double kLoopReach = 0.5;
+
+Point plus(Point a, Point b, double factor = 1) {
+    return {a.x + b.x * factor, a.y + b.y * factor};
+}
+
+double distance(Point a, Point b) {
+    return std::hypot(b.x - a.x, b.y - a.y);
+}
+
+std::uint64_t key(std::int32_t a, std::int32_t b) {
+    return (std::uint64_t{static_cast<std::uint32_t>(a)} << 32) | static_cast<std::uint32_t>(b);
+}
+
+// Curve leaving side `out` of a neuron and entering side `in` of another.
+Curve connect(Point from, int out, Point to, int in, double lane, double gap, double reach) {
+    const Point n0 = sideNormal(out);
+    const Point n1 = sideNormal(in);
+    // Both ends move to the right of the direction of travel.
+    const Point p0 = plus(plus(from, n0, kApothem), {-n0.y, n0.x}, lane);
+    const Point p3 = plus(plus(to, n1, kApothem + gap), {n1.y, -n1.x}, lane);
+    if (reach == 0) reach = 0.4 * distance(p0, p3);
+    return {p0, plus(p0, n0, reach), plus(p3, n1, reach), p3};
+}
+
+// First of two adjacent free sides, clockwise from the top; the top if there are none.
+int loopSide(unsigned usedSides) {
+    for (int k = 0; k < 6; ++k) {
+        const int side = (4 + k) % 6;
+        if (!(usedSides & (1u << side)) && !(usedSides & (1u << ((side + 1) % 6)))) return side;
+    }
+    return 4;
+}
+
+}  // namespace
+
+Point sideNormal(int side) {
+    const double angle = side * std::numbers::pi / 3;
+    return {std::cos(angle), std::sin(angle)};
+}
+
+int sideTowards(Hex from, Hex to) {
+    // Twice the dot product of axial vectors: exact, so ties are ties.
+    const std::int64_t q = std::int64_t{to.q} - from.q;
+    const std::int64_t r = std::int64_t{to.r} - from.r;
+    constexpr std::array kPreference = {5, 1, 4, 2, 0, 3};  // NE, SE, NW, SW, E, W
+    int best = kPreference[0];
+    std::int64_t bestDot = INT64_MIN;
+    for (const int side : kPreference) {
+        const Hex n = kNeighbours[static_cast<std::size_t>(side)];
+        const std::int64_t dot = 2 * (q * n.q + r * n.r) + q * n.r + r * n.q;
+        if (dot > bestDot) {
+            best = side;
+            bestDot = dot;
+        }
+    }
+    return best;
+}
+
+std::array<Point, 6> hexagon(Point center, double apothem) {
+    const double radius = apothem * 2 / std::numbers::sqrt3;
+    return {{{center.x, center.y - radius},
+             {center.x + apothem, center.y - radius / 2},
+             {center.x + apothem, center.y + radius / 2},
+             {center.x, center.y + radius},
+             {center.x - apothem, center.y + radius / 2},
+             {center.x - apothem, center.y - radius / 2}}};
+}
+
+std::vector<Point> filledPart(Point center, double apothem, double level) {
+    const auto corners = hexagon(center, apothem);
+    const double surface = corners[3].y - level * (corners[3].y - corners[0].y);
+    std::vector<Point> part;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const Point a = corners[i];
+        const Point b = corners[(i + 1) % corners.size()];
+        if (a.y >= surface) part.push_back(a);
+        if ((a.y < surface) != (b.y < surface)) {
+            part.push_back({a.x + (b.x - a.x) * (surface - a.y) / (b.y - a.y), surface});
+        }
+    }
+    return part;
+}
+
+Point pointOn(const Curve& c, double t) {
+    const double s = 1 - t;
+    const double w[] = {s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t};
+    Point p;
+    for (std::size_t i = 0; i < 4; ++i) p = plus(p, c[i], w[i]);
+    return p;
+}
+
+Point pointAlong(const Curve& curve, double fraction) {
+    constexpr int kSegments = 16;
+    std::array<Point, kSegments + 1> points;
+    std::array<double, kSegments + 1> lengths{};
+    for (int i = 0; i <= kSegments; ++i) {
+        const auto k = static_cast<std::size_t>(i);
+        points[k] = pointOn(curve, static_cast<double>(i) / kSegments);
+        if (i > 0) lengths[k] = lengths[k - 1] + distance(points[k - 1], points[k]);
+    }
+    const double target = std::clamp(fraction, 0.0, 1.0) * lengths.back();
+    std::size_t k = 1;
+    while (k < kSegments && lengths[k] < target) ++k;
+    const double length = lengths[k] - lengths[k - 1];
+    const double part = length > 0 ? (target - lengths[k - 1]) / length : 0;
+    return plus(points[k - 1], {points[k].x - points[k - 1].x, points[k].y - points[k - 1].y}, part);
+}
+
+CircuitShape shapeOf(const Circuit& circuit) {
+    CircuitShape shape;
+    std::unordered_map<std::int32_t, std::int32_t> indexOf;
+    std::unordered_map<std::uint64_t, std::int32_t> occupied;
+    for (const Neuron& neuron : circuit.neurons) {
+        const auto index = static_cast<std::int32_t>(shape.centers.size());
+        indexOf[neuron.id] = index;
+        occupied[key(neuron.position.q, neuron.position.r)] = index;
+        shape.centers.push_back(toPlane(neuron.position));
+    }
+
+    // Sides taken by neighbours or by synapses: self-loops avoid them.
+    std::vector<unsigned> usedSides(circuit.neurons.size(), 0);
+    for (std::size_t i = 0; i < circuit.neurons.size(); ++i) {
+        const Hex p = circuit.neurons[i].position;
+        for (std::size_t side = 0; side < 6; ++side) {
+            const Hex n = kNeighbours[side];
+            if (occupied.contains(key(p.q + n.q, p.r + n.r))) usedSides[i] |= 1u << side;
+        }
+    }
+
+    std::unordered_map<std::uint64_t, std::size_t> pairs;
+    for (std::size_t k = 0; k < circuit.synapses.size(); ++k) {
+        pairs[key(circuit.synapses[k].from, circuit.synapses[k].to)] = k;
+    }
+
+    shape.synapses.reserve(circuit.synapses.size());
+    for (std::size_t k = 0; k < circuit.synapses.size(); ++k) {
+        const Synapse& synapse = circuit.synapses[k];
+        SynapseShape s;
+        s.synapse = k;
+        s.from = indexOf.at(synapse.from);
+        s.to = indexOf.at(synapse.to);
+        if (s.from == s.to) {
+            s.kind = SynapseShape::Kind::Loop;
+            shape.synapses.push_back(s);
+            continue;
+        }
+        const auto from = static_cast<std::size_t>(s.from);
+        const auto to = static_cast<std::size_t>(s.to);
+        const Hex a = circuit.neurons[from].position;
+        const Hex b = circuit.neurons[to].position;
+        const int out = sideTowards(a, b);
+        const int in = sideTowards(b, a);
+        usedSides[from] |= 1u << out;
+        usedSides[to] |= 1u << in;
+
+        const Hex step = kNeighbours[static_cast<std::size_t>(out)];
+        const bool adjacent = Hex{a.q + step.q, a.r + step.r} == b;
+        s.kind = adjacent ? SynapseShape::Kind::Contact : SynapseShape::Kind::Curve;
+        s.twoWay = pairs.contains(key(synapse.to, synapse.from));
+        s.path = connect(shape.centers[from], out, shape.centers[to], in, s.twoWay ? kLaneOffset : 0,
+                         adjacent ? 0 : kArrowLength, 0);
+        const Point n = sideNormal(in);
+        s.arrival = {-n.x, -n.y};
+        shape.synapses.push_back(s);
+    }
+
+    for (SynapseShape& s : shape.synapses) {
+        if (s.kind != SynapseShape::Kind::Loop) continue;
+        const auto i = static_cast<std::size_t>(s.from);
+        const int out = loopSide(usedSides[i]);
+        const int in = (out + 1) % 6;
+        s.path = connect(shape.centers[i], out, shape.centers[i], in, 0, kArrowLength, kLoopReach);
+        const Point n = sideNormal(in);
+        s.arrival = {-n.x, -n.y};
+    }
+
+    std::stable_sort(shape.synapses.begin(), shape.synapses.end(),
+                     [](const SynapseShape& a, const SynapseShape& b) { return a.from < b.from; });
+    shape.firstSynapse.assign(circuit.neurons.size() + 1, 0);
+    for (const SynapseShape& s : shape.synapses) {
+        ++shape.firstSynapse[static_cast<std::size_t>(s.from) + 1];
+    }
+    for (std::size_t i = 0; i < circuit.neurons.size(); ++i) {
+        shape.firstSynapse[i + 1] += shape.firstSynapse[i];
+    }
+    return shape;
+}
+
+}  // namespace hexaxon

@@ -1,0 +1,128 @@
+#include "ui/geometry.h"
+
+#include <cmath>
+
+#include <doctest/doctest.h>
+
+#include "core/hxn.h"
+
+using namespace hexaxon;
+
+namespace {
+
+enum Side { E, SE, SW, W, NW, NE };
+
+double distance(Point a, Point b) {
+    return std::hypot(a.x - b.x, a.y - b.y);
+}
+
+const SynapseShape& find(const Circuit& c, const CircuitShape& shape, int from, int to) {
+    for (const SynapseShape& s : shape.synapses) {
+        if (c.synapses[s.synapse].from == from && c.synapses[s.synapse].to == to) return s;
+    }
+    FAIL("no such synapse");
+    return shape.synapses.front();
+}
+
+Point portOf(Point center, Side side) {
+    const Point n = sideNormal(side);
+    return {center.x + n.x * kApothem, center.y + n.y * kApothem};
+}
+
+}  // namespace
+
+TEST_CASE("each side faces its neighbour") {
+    for (int side = 0; side < 6; ++side) {
+        const Hex n = kNeighbours[static_cast<std::size_t>(side)];
+        CHECK(distance(sideNormal(side), toPlane(n)) == doctest::Approx(0));
+        CHECK(sideTowards({5, -3}, {5 + n.q, -3 + n.r}) == side);
+        CHECK(sideTowards({5, -3}, {5 + 7 * n.q, -3 + 7 * n.r}) == side);
+    }
+}
+
+TEST_CASE("the side is the closest to the direction; ties go to the steeper, then the right one") {
+    CHECK(sideTowards({0, 0}, {5, 1}) == E);
+    CHECK(sideTowards({0, 0}, {1, 1}) == SE);    // 30 degrees down
+    CHECK(sideTowards({0, 0}, {2, -1}) == NE);   // 30 degrees up
+    CHECK(sideTowards({0, 0}, {-2, 1}) == SW);
+    CHECK(sideTowards({0, 0}, {-1, -1}) == NW);
+    CHECK(sideTowards({0, 0}, {-1, 2}) == SE);   // straight down
+    CHECK(sideTowards({0, 0}, {1, -2}) == NE);   // straight up
+    CHECK(sideTowards({-1'000'000, 1'000'000}, {1'000'000, 1'000'000}) == E);
+}
+
+TEST_CASE("the filled part follows the level") {
+    CHECK(filledPart({0, 0}, 1, 1).size() >= 6);
+    const auto half = filledPart({2, 3}, 1, 0.5);
+    double top = 1e9;
+    double bottom = -1e9;
+    for (const Point p : half) {
+        top = std::min(top, p.y);
+        bottom = std::max(bottom, p.y);
+    }
+    CHECK(top == doctest::Approx(3));
+    CHECK(bottom == doctest::Approx(3 + 2 / std::sqrt(3.0)));
+}
+
+TEST_CASE("spikes move at constant speed from end to end") {
+    const Curve curve = {{{0, 0}, {0, 2}, {0, 2}, {4, 2}}};
+    CHECK(distance(pointAlong(curve, 0), curve[0]) == doctest::Approx(0));
+    CHECK(distance(pointAlong(curve, 1), curve[3]) == doctest::Approx(0));
+    double shortest = 1e9;
+    double longest = 0;
+    for (int i = 0; i < 10; ++i) {
+        const double d = distance(pointAlong(curve, i / 10.0), pointAlong(curve, (i + 1) / 10.0));
+        shortest = std::min(shortest, d);
+        longest = std::max(longest, d);
+    }
+    CHECK(longest < 1.1 * shortest);
+}
+
+TEST_CASE("contacts, curves and loops of the detector are drawn as in canvas.png") {
+    const std::filesystem::path root = HEXAXON_SOURCE_DIR;
+    const auto file = readHxn(root / "examples/detector.hxn");
+    REQUIRE(file.circuit);
+    const Circuit& c = *file.circuit;
+    const CircuitShape shape = shapeOf(c);
+    REQUIRE(shape.synapses.size() == c.synapses.size());
+    const auto center = [&](int id) { return shape.centers[static_cast<std::size_t>(id - 1)]; };
+    // ids: in 1, osc 2, end 3, ge 4, gt 5, isGe 6, isGt 7, out 8
+    const auto starts = [&](int from, int to, Side side) {
+        CHECK(distance(find(c, shape, from, to).path[0], portOf(center(from), side)) < 1e-9);
+    };
+    starts(1, 4, NE);
+    starts(1, 5, SE);
+    starts(1, 2, E);
+    starts(6, 8, SE);
+    starts(2, 2, NW);  // loop above
+    starts(6, 6, NW);
+    starts(7, 7, E);   // loop on the right: the sides above are taken
+    CHECK(find(c, shape, 1, 2).kind == SynapseShape::Kind::Curve);
+    CHECK(find(c, shape, 2, 2).kind == SynapseShape::Kind::Loop);
+
+    const SynapseShape& forth = find(c, shape, 2, 3);
+    const SynapseShape& back = find(c, shape, 3, 2);
+    CHECK(forth.twoWay);
+    CHECK(back.twoWay);
+    CHECK_FALSE(find(c, shape, 1, 2).twoWay);
+    CHECK(forth.path[0].y == doctest::Approx(center(2).y + kLaneOffset));
+    CHECK(back.path[0].y == doctest::Approx(center(2).y - kLaneOffset));
+    CHECK(forth.path[3].y == doctest::Approx(forth.path[0].y));
+}
+
+TEST_CASE("neighbours with a synapse are contacts") {
+    const std::filesystem::path root = HEXAXON_SOURCE_DIR;
+    const auto file = readHxn(root / "examples/ring.hxn");
+    REQUIRE(file.circuit);
+    const CircuitShape shape = shapeOf(*file.circuit);
+    for (const SynapseShape& s : shape.synapses) {
+        CHECK(s.kind == SynapseShape::Kind::Contact);
+        CHECK(distance(s.path[0], s.path[3]) == doctest::Approx(1 - 2 * kApothem));
+    }
+    for (std::size_t i = 0; i < shape.centers.size(); ++i) {
+        for (std::size_t k = shape.firstSynapse[i]; k < shape.firstSynapse[i + 1]; ++k) {
+            CHECK(shape.synapses[k].from == static_cast<std::int32_t>(i));
+        }
+    }
+    CHECK(shape.firstSynapse.back() == shape.synapses.size());
+}

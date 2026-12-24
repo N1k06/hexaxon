@@ -19,6 +19,11 @@ target_compile_definitions(app_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURC
 target_link_libraries(app_tests PRIVATE app doctest::doctest_with_main hexaxon_warnings)
 add_test(NAME app COMMAND app_tests)
 
+add_executable(ui_tests ui/geometry_test.cpp)
+target_compile_definitions(ui_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(ui_tests PRIVATE ui doctest::doctest_with_main hexaxon_warnings)
+add_test(NAME ui COMMAND ui_tests)
+
 # Speed only makes sense without sanitizers and with optimizations.
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
   add_executable(engine_benchmark core/engine_benchmark.cpp)
