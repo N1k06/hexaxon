@@ -52,6 +52,7 @@ void drawUi(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::Begin("Hexaxon", nullptr,
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                      ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings);
+    drawToolbar(state, ui, actions);
     drawCanvas(state, ui, actions);
     ImGui::End();
     ImGui::PopStyleVar();

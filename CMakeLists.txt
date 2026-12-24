@@ -41,6 +41,7 @@ add_library(ui STATIC
   src/ui/canvas.cpp
   src/ui/circuit_view.cpp
   src/ui/geometry.cpp
+  src/ui/toolbar.cpp
   src/ui/ui.cpp)
 embed_font(ui assets/fonts/DejaVuSans.ttf dejavu_sans)
 embed_font(ui assets/fonts/DejaVuSans-Bold.ttf dejavu_sans_bold)
