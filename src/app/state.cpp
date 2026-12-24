@@ -32,7 +32,8 @@ void apply(AppState& state, const OpenFile& action) {
     ++state.revision;
     state.fileName = name;
     state.message.clear();
-    state.fitRequested = true;
+    state.autoFit = true;
+    state.fittedSize = {};
     restart(state);
 }
 
@@ -57,21 +58,27 @@ void apply(AppState& state, const SetSpeed& action) {
 
 void apply(AppState& state, const PanCamera& action) {
     state.camera = panned(state.camera, action.pixels);
+    state.autoFit = false;
 }
 
 void apply(AppState& state, const ZoomCamera& action) {
     state.camera = zoomed(state.camera, action.factor, action.cursor);
+    state.autoFit = false;
 }
 
 void apply(AppState& state, const FitCamera& action) {
     state.camera = fitted(state.circuit, action.canvasSize);
-    state.fitRequested = false;
+    state.fittedSize = action.canvasSize;
 }
 
 }  // namespace
 
 void update(AppState& state, const Action& action) {
     std::visit([&](const auto& a) { apply(state, a); }, action);
+}
+
+bool needsFit(const AppState& state, Point canvasSize) {
+    return state.autoFit && state.fittedSize != canvasSize;
 }
 
 void tick(AppState& state, double seconds) {

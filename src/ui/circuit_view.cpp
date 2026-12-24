@@ -13,7 +13,7 @@ namespace {
 
 // Synapses are thin plain lines, without travelling spikes, when the scale is
 // smaller than this or when more than this many are visible.
-constexpr double kSimpleScale = 16;
+constexpr double kSimpleScale = 12;
 constexpr std::size_t kDetailedSynapses = 5'000;
 constexpr double kBridgeHalfWidth = 0.173;
 constexpr double kBarThickness = 0.06;

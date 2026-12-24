@@ -28,7 +28,8 @@ struct AppState {
     double pendingSteps = 0;  // part of the next step already elapsed, in [0, 1)
 
     Camera camera;
-    bool fitRequested = false;  // the canvas answers with FitCamera, as it knows its size
+    bool autoFit = true;  // until the user moves the camera
+    Point fittedSize;     // canvas size the camera was last fitted to
 };
 
 // What the user wants.
@@ -49,6 +50,9 @@ using ActionQueue = std::vector<Action>;
 // The only function that changes the state on behalf of the user. An invalid
 // action leaves everything as it was and sets a message.
 void update(AppState& state, const Action& action);
+
+// Whether the canvas, being this large, should send FitCamera.
+bool needsFit(const AppState& state, Point canvasSize);
 
 // Runs the steps due after `seconds`, for at most 8 ms.
 void tick(AppState& state, double seconds);

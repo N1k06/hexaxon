@@ -59,11 +59,7 @@ void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
     const View view{state.camera, min, {min.x + size.x, min.y + size.y}};
     ImGui::InvisibleButton("canvas", size,
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
-    if (state.fitRequested) {
-        // The camera is still the old one: wait for the next frame.
-        actions.push_back(FitCamera{{size.x, size.y}});
-        return;
-    }
+    if (needsFit(state, {size.x, size.y})) actions.push_back(FitCamera{{size.x, size.y}});
     handleMouse(view, actions);
 
     ImDrawList& drawList = *ImGui::GetWindowDrawList();

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <string>
 
 #include "ui/panels.h"
@@ -31,13 +32,21 @@ void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::BeginChild("toolbar", {0, kToolbarHeight});
     ImGui::PopStyleColor();
 
+    // In a narrow window the buttons move left and the speed loses its name.
+    const float width = ImGui::GetWindowWidth();
+    const float buttons = std::clamp(width - 602, 110.0f, 200.0f);
+    const bool narrow = width < 840;
+
     // Everything is 30 pixels high, centered in the bar.
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2{10, 8});
     ImGui::SetCursorPos({16, 9});
     ImGui::AlignTextToFramePadding();
+    const ImVec2 corner = ImGui::GetWindowPos();
+    ImGui::PushClipRect(corner, {corner.x + buttons - 8, corner.y + kToolbarHeight}, true);
     dimText(state.fileName.empty() ? "nessun file" : state.fileName.c_str());
+    ImGui::PopClipRect();
 
-    ImGui::SameLine(200);
+    ImGui::SameLine(buttons);
     if (button("Avvia", state.running)) actions.push_back(Run{});
     ImGui::SameLine();
     if (button("Pausa", !state.running)) actions.push_back(Pause{});
@@ -46,7 +55,7 @@ void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::SameLine();
     if (button("Azzera", false)) actions.push_back(Reset{});
 
-    ImGui::SameLine(560);
+    ImGui::SameLine(buttons + (narrow ? 352 : 360));
     const std::int64_t t = state.session.lastStep();
     ImGui::PushFont(ui.bold, 0);
     ImGui::PushStyleColor(ImGuiCol_Text, color::kSpike);
@@ -54,9 +63,13 @@ void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::PopStyleColor();
     ImGui::PopFont();
 
-    ImGui::SameLine(690);
-    dimText("velocità");
-    ImGui::SameLine();
+    if (narrow) {
+        ImGui::SameLine(std::max(buttons + 456, width - 146));
+    } else {
+        ImGui::SameLine(buttons + 490);
+        dimText("velocità");
+        ImGui::SameLine();
+    }
     ImGui::SetNextItemWidth(130);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{10, 10});
     const bool open = ImGui::BeginCombo("##speed", speedName(state.speed).c_str(),

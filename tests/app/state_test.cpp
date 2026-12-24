@@ -24,12 +24,9 @@ TEST_CASE("opening a file replaces the circuit and starts before t = 0") {
     CHECK(state.circuit.neurons.size() == 9);
     CHECK(state.fileName == "ring.hxn");
     CHECK(state.revision == 1);
-    CHECK(state.fitRequested);
     CHECK_FALSE(state.running);
     CHECK(state.session.lastStep() == -1);
 
-    update(state, FitCamera{{800, 600}});
-    CHECK_FALSE(state.fitRequested);
     update(state, Run{});
     update(state, StepOnce{});
     update(state, OpenFile{kRoot / "examples/fsm.hxn"});
@@ -126,6 +123,23 @@ TEST_CASE("the session remembers the spikes still travelling") {
     CHECK(session.firedBefore(1) == first);
     CHECK(session.firedBefore(2).empty());
     CHECK(session.firedBefore(3).empty());
+}
+
+TEST_CASE("the circuit is fitted to every new size until the user moves the camera") {
+    AppState state = opened("examples/rule110.hxn");
+    CHECK(needsFit(state, {1280, 800}));
+    update(state, FitCamera{{1280, 800}});
+    CHECK_FALSE(needsFit(state, {1280, 800}));
+    CHECK(needsFit(state, {712, 800}));  // a tiling window manager resized the window
+    update(state, FitCamera{{712, 800}});
+    CHECK(state.camera == fitted(state.circuit, {712, 800}));
+
+    update(state, PanCamera{{5, 0}});
+    CHECK_FALSE(needsFit(state, {1280, 800}));
+    update(state, OpenFile{kRoot / "examples/fsm.hxn"});
+    CHECK(needsFit(state, {712, 800}));
+    update(state, ZoomCamera{2, {0, 0}});
+    CHECK_FALSE(needsFit(state, {712, 800}));
 }
 
 TEST_CASE("the camera moves through actions") {
