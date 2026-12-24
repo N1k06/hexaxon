@@ -14,11 +14,15 @@ endif()
 include(cmake/dependencies.cmake)
 
 add_library(hexaxon_warnings INTERFACE)
-target_compile_options(hexaxon_warnings INTERFACE -Wall -Wextra -Wpedantic)
+# Fields left out of a designated initializer take their default on purpose.
+target_compile_options(hexaxon_warnings INTERFACE
+  -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
 
 # Dependencies only point downwards: core <- app <- ui <- main.
 # core and app must never link ImGui, GLFW or OpenGL.
-add_library(core STATIC src/core/hex.cpp)
+add_library(core STATIC
+  src/core/hex.cpp
+  src/core/circuit.cpp)
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PRIVATE hexaxon_warnings nlohmann_json::nlohmann_json)
 
