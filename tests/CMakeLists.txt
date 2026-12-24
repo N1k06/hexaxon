@@ -14,3 +14,10 @@ add_test(NAME core COMMAND core_tests)
 add_executable(app_tests app/window_title_test.cpp)
 target_link_libraries(app_tests PRIVATE app doctest::doctest_with_main hexaxon_warnings)
 add_test(NAME app COMMAND app_tests)
+
+# Speed only makes sense without sanitizers and with optimizations.
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+  add_executable(engine_benchmark core/engine_benchmark.cpp)
+  target_link_libraries(engine_benchmark PRIVATE core hexaxon_warnings)
+  add_test(NAME engine_speed COMMAND engine_benchmark)
+endif()
