@@ -4,7 +4,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 | Fase | Risultato | Stato |
 |---|---|---|
-| 0 Ossatura | si compila, si apre una finestra, i test girano | da fare |
+| 0 Ossatura | si compila, si apre una finestra, i test girano | completata |
 | 1 Motore | i circuiti d'esempio girano nei test | da fare |
 | 2 Vedere | si apre un esempio e lo si guarda funzionare | da fare |
 | 3 Disegnare | si costruisce, si corregge e si salva un circuito | da fare |
