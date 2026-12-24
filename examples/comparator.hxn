@@ -1,0 +1,42 @@
+{
+  "format": "hexaxon",
+  "version": 1,
+  "neurons": [
+    {"id": 1, "q": 0, "r": 0, "label": "a", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": [0, 1, 2, 3, 4]},
+    {"id": 2, "q": -4, "r": 8, "label": "b", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": [0, 1]},
+    {"id": 3, "q": 0, "r": 2, "label": "aMore", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 4, "q": -2, "r": 6, "label": "bMore", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 5, "q": 3, "r": 2, "label": "swap", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 6, "q": 1, "r": 6, "label": "keep", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 7, "q": 7, "r": 0, "label": "aMin", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 8, "q": 6, "r": 2, "label": "bMin", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 9, "q": 4, "r": 6, "label": "aMax", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 10, "q": 3, "r": 8, "label": "bMax", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 11, "q": 9, "r": 0, "label": "min", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 12, "q": 5, "r": 8, "label": "max", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []}
+  ],
+  "synapses": [
+    {"from": 1, "to": 3, "weight": 1, "delay": 1},
+    {"from": 2, "to": 3, "weight": -1, "delay": 1},
+    {"from": 2, "to": 4, "weight": 1, "delay": 1},
+    {"from": 1, "to": 4, "weight": -1, "delay": 1},
+    {"from": 3, "to": 5, "weight": 1, "delay": 1},
+    {"from": 4, "to": 5, "weight": -1, "delay": 1},
+    {"from": 4, "to": 6, "weight": 1, "delay": 1},
+    {"from": 3, "to": 6, "weight": -1, "delay": 1},
+    {"from": 5, "to": 5, "weight": 1, "delay": 1},
+    {"from": 6, "to": 6, "weight": 1, "delay": 1},
+    {"from": 1, "to": 7, "weight": 1, "delay": 12},
+    {"from": 1, "to": 9, "weight": 1, "delay": 12},
+    {"from": 2, "to": 8, "weight": 1, "delay": 12},
+    {"from": 2, "to": 10, "weight": 1, "delay": 12},
+    {"from": 5, "to": 7, "weight": -1, "delay": 1},
+    {"from": 5, "to": 10, "weight": -1, "delay": 1},
+    {"from": 6, "to": 8, "weight": -1, "delay": 1},
+    {"from": 6, "to": 9, "weight": -1, "delay": 1},
+    {"from": 7, "to": 11, "weight": 1, "delay": 1},
+    {"from": 8, "to": 11, "weight": 1, "delay": 1},
+    {"from": 9, "to": 12, "weight": 1, "delay": 1},
+    {"from": 10, "to": 12, "weight": 1, "delay": 1}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "hexaxon",
+  "version": 1,
+  "neurons": [
+    {"id": 1, "q": 0, "r": 0, "label": "on", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": [0]},
+    {"id": 2, "q": 2, "r": 0, "label": "osc", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 3, "q": 4, "r": 0, "label": "clock", "threshold": 10, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 4, "q": 6, "r": 0, "label": "stop", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 5, "q": 4, "r": 4, "label": "out", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": []},
+    {"id": 6, "q": -2, "r": 4, "label": "off", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": [45]}
+  ],
+  "synapses": [
+    {"from": 1, "to": 2, "weight": 1, "delay": 1},
+    {"from": 2, "to": 2, "weight": 1, "delay": 1},
+    {"from": 2, "to": 3, "weight": 1, "delay": 1},
+    {"from": 3, "to": 5, "weight": 1, "delay": 1},
+    {"from": 5, "to": 5, "weight": 1, "delay": 1},
+    {"from": 3, "to": 4, "weight": 1, "delay": 3},
+    {"from": 4, "to": 5, "weight": -1, "delay": 1},
+    {"from": 6, "to": 2, "weight": -20, "delay": 1},
+    {"from": 6, "to": 3, "weight": -20, "delay": 1},
+    {"from": 6, "to": 5, "weight": -20, "delay": 1}
+  ]
+}

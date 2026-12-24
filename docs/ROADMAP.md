@@ -1,0 +1,98 @@
+# Fasi di lavoro
+
+Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una sola alla volta.
+
+| Fase | Risultato | Stato |
+|---|---|---|
+| 0 Ossatura | si compila, si apre una finestra, i test girano | da fare |
+| 1 Motore | i circuiti d'esempio girano nei test | da fare |
+| 2 Vedere | si apre un esempio e lo si guarda funzionare | da fare |
+| 3 Disegnare | si costruisce, si corregge e si salva un circuito | da fare |
+| 4 Capire | si vede nel tempo che cosa è successo e perché | da fare |
+| 5 Comporre | si assembla la macchina di Turing: **1.0** | da fare |
+
+**Come si chiude una fase.** Tutte le caselle spuntate, test verdi, prova manuale fatta da Nicola. Poi si aggiorna la tabella. Le idee nate per strada vanno nel parcheggio in fondo, non nella fase in corso.
+
+---
+
+## Fase 0: Ossatura
+
+- [ ] Repository git, struttura delle cartelle e librerie come in `ARCHITECTURE.md`
+- [ ] Configurazioni CMake `debug` (con ASan e UBSan) e `release` in `CMakePresets.json`
+- [ ] Finestra con un esagono disegnato tramite `ImDrawList`
+- [ ] Un test doctest per `core` e uno per `app`
+- [ ] Comandi verificati e scritti in `CLAUDE.md`
+
+**Prova:** da una copia pulita, i comandi di `CLAUDE.md` compilano, passano i test e aprono la finestra.
+
+## Fase 1: Motore
+
+- [ ] `Circuit` con le regole di validità
+- [ ] Lettura e scrittura `.hxn`, con errori che indicano l'elemento sbagliato
+- [ ] `compile` e `Simulator`
+- [ ] Test sulle tracce in `tests/golden/`: spike, potenziali e refrattarietà uguali a ogni passo
+- [ ] Test delle proprietà P2–P8 su reti casuali
+- [ ] Misura in release: almeno 1.000 passi/s con 10.000 neuroni e 100.000 sinapsi
+
+**Prova:** solo test, niente interfaccia. Non si passa oltre finché una sola traccia differisce.
+
+## Fase 2: Vedere
+
+- [ ] `AppState`, `Action`, `update`, `tick`
+- [ ] Griglia puntinata, pan, zoom
+- [ ] Neuroni e sinapsi come in `canvas.png`, contatti come in `contacts.png`
+- [ ] Apertura di un file da riga di comando
+- [ ] Avvia, pausa, passo, azzera, velocità
+- [ ] Stato visibile: spike, riempimento, refrattarietà, spike in viaggio
+
+**Prova:** `hexaxon examples/rule110.hxn` e gli altri sei; si segue a occhio uno spike dall'ingresso all'uscita del rivelatore.
+
+## Fase 3: Disegnare
+
+- [ ] Creare, spostare ed eliminare neuroni e sinapsi
+- [ ] Collegamento automatico dei confinanti, con anteprima e Ctrl per evitarlo
+- [ ] Inversione delle sinapsi con `R`
+- [ ] Selezione singola, multipla e a rettangolo
+- [ ] Ispettore, anche su più elementi
+- [ ] Annulla e ripeti su ogni modifica
+- [ ] Nuovo, apri, salva, salva con nome; avviso se ci sono modifiche non salvate
+- [ ] Impulso manuale con `S`
+- [ ] Modifica durante la simulazione secondo la regola di `SPEC.md`
+
+**Prova:** ricostruire da zero `generator` senza guardare il file, salvarlo, riaprirlo, farlo girare. Poi ricostruire `ring` posando i neuroni uno accanto all'altro e correggendo solo i versi e i segni sbagliati.
+
+## Fase 4: Capire
+
+- [ ] Raster dei neuroni osservati, che scorre con il tempo
+- [ ] Grafico del potenziale del neurone selezionato, con la soglia
+- [ ] Clic su un passo del raster: la simulazione torna a quel passo (rieseguendo da zero)
+- [ ] Ispettore: per lo spike corrente, quali ingressi lo hanno causato
+
+**Prova:** cambiare a caso una soglia in `detector` e trovare l'errore usando solo l'interfaccia.
+
+## Fase 5: Comporre
+
+- [ ] Copia, incolla, duplica, anche tra file diversi
+- [ ] "Inserisci circuito…": il contenuto di un `.hxn` arriva come selezione da posizionare
+- [ ] Ricerca di un neurone per etichetta
+- [ ] Rete di ordinamento a 4 ingressi composta con `comparator`, salvata in `examples/`
+- [ ] Macchina di Turing che inverte bit, composta con gli altri moduli, salvata in `examples/`
+
+**Prova:** la macchina di Turing si ferma con il nastro invertito, su più nastri iniziali.
+
+---
+
+## Parcheggio
+
+Idee valide, fuori dalle fasi. Una rientra solo quando c'è un motivo concreto scritto accanto.
+
+| Idea | Rientra quando |
+|---|---|
+| Versione web (Emscripten, WebGL 2) | la 1.0 è chiusa. È la prima candidata |
+| Moduli riutilizzabili con ingressi e uscite | la fase 5 dimostra che il copia-incolla non basta |
+| Motore su GPU | esiste una rete reale troppo lenta su CPU |
+| Induzione di un circuito da un raster obiettivo | la 1.0 è chiusa: è ricerca, conviene un programma a parte che usa `core` |
+| Apprendimento (STDP e simili) | come sopra; richiede di estendere `MODEL.md` |
+| Verifica formale: "`out` spara sempre se…" | la 1.0 è chiusa. Possibile perché le reti sono automi finiti |
+| Importazione dei vecchi file `.xgr` di eveNNt | si ritrovano file che vale la pena recuperare |
+| Percorsi delle sinapsi lungo la griglia | i circuiti della fase 5 risultano illeggibili |

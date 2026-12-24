@@ -1,0 +1,93 @@
+# Specifiche
+
+## Che cos'è Hexaxon
+
+Un'applicazione desktop per progettare a mano piccoli circuiti di neuroni a spike e vederli funzionare, come un CAD elettronico con il simulatore incorporato.
+
+Chi la usa disegna una rete su una griglia esagonale, la avvia, guarda passare gli spike, capisce perché non fa quello che voleva e la corregge. Tutto il resto è secondario rispetto a questo ciclo.
+
+**La versione 1.0 è raggiunta quando** con Hexaxon si costruisce, si salva e si fa girare una macchina di Turing che inverte bit, senza mai modificare un file a mano.
+
+## Principi
+
+1. **Esattezza.** Stesso circuito, stesso raster, sempre. La semantica è in `MODEL.md`.
+2. **Un solo modo di fare ogni cosa.** Una nuova funzione entra solo se il ciclo disegna–avvia–correggi ne ha bisogno.
+3. **Il disegno non cambia il calcolo.** Conta solo l'elenco delle sinapsi. La vicinanza può creare una sinapsi mentre si disegna, ma poi quella sinapsi è un dato come gli altri, scritto nel file.
+4. **Reti a misura d'uomo.** Fluida fino a 10.000 neuroni e 100.000 sinapsi; l'uso tipico è sotto i 500 neuroni.
+
+## Canvas
+
+Riferimenti visivi: `canvas.png` e `contacts.png`. Valgono per forme, colori e disposizione, non per i pixel esatti.
+
+- **Griglia** di puntini ai vertici di un reticolo di triangoli equilateri. Ogni punto ha 6 vicini alla stessa distanza. Coordinate assiali intere (q, r); centro in x = q + r/2, y = r·√3/2, con y verso il basso.
+- **Neurone**: esagono con un vertice in alto, centrato su un punto; al più uno per punto. Apotema 0,35 volte il passo. I 6 lati guardano i 6 vicini.
+- **Dentro il neurone**: la soglia e, sopra, l'etichetta se c'è. Le etichette lunghe sono troncate e si leggono per intero passando sopra col mouse.
+- **Porte**: i lati sono i punti di attacco delle sinapsi. Il lato lo sceglie il programma, il più vicino alla direzione dell'altro neurone. L'utente non sceglie porte e non traccia percorsi.
+- **Sinapsi tra neuroni non confinanti**: curva che esce ed entra perpendicolare ai lati. Eccitatoria blu con freccia, inibitoria arancione con barretta: si distinguono anche senza colore. Il peso è scritto se diverso da ±1, il ritardo se diverso da 1 (`d9`).
+- **Andata e ritorno** tra due neuroni: le due curve si scostano ai lati. **Autosinapsi**: cappio su due lati adiacenti liberi.
+- **In simulazione**: chi spara è giallo pieno; il riempimento dal basso mostra v/θ; un neurone refrattario è attenuato. Uno spike su una sinapsi con ritardo d avanza lungo la curva di 1/d a ogni passo.
+- La camera fa pan e zoom verso il cursore. Quando si riduce molto, etichette e puntini svaniscono.
+
+## Contatti
+
+Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colorato riempie il vuoto tra i due lati. Se tra loro non c'è una sinapsi, il vuoto resta. Quindi attaccati significa collegati, sempre e solo.
+
+- **Aspetto del ponte**: punta verso l'arrivo se eccitatoria, barretta sul lato d'arrivo se inibitoria. Peso e ritardo, se diversi da ±1 e 1, stanno sul ponte. Con andata e ritorno il ponte si divide in due corsie.
+- **Collegamento automatico**: quando un neurone creato, spostato, incollato o inserito diventa confinante con un altro, nasce una sinapsi con peso 1 e ritardo 1.
+- **Verso**: sulla stessa riga da sinistra a destra; su righe diverse dall'alto in basso. Ogni neurone ha così tre lati d'ingresso (O, NO, NE) e tre d'uscita (E, SE, SO). Il verso dipende solo dalla posizione, non dall'ordine in cui si disegna.
+- **Quando non scatta**: se tra i due esiste già una sinapsi in qualunque verso, se erano già confinanti prima del gesto, o tenendo premuto Ctrl. Aprire un file non crea mai sinapsi.
+- **Anteprima**: durante il gesto, i ponti che nascerebbero appaiono tratteggiati.
+- **Allontanare** un neurone non elimina la sinapsi: il ponte diventa una curva, con gli stessi peso e ritardo. Riavvicinandolo torna ponte.
+- Gesto e sinapsi nate dal gesto formano un solo annulla.
+
+## Modifica
+
+| Gesto | Effetto |
+|---|---|
+| doppio clic su un punto vuoto | crea un neurone |
+| trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1 |
+| lo stesso con Alt | crea una sinapsi inibitoria di peso −1 |
+| clic, Shift+clic, rettangolo dal vuoto | seleziona |
+| trascinare il corpo di un neurone selezionato | sposta la selezione, agganciata ai punti |
+| clic su una sinapsi, curva o ponte | la seleziona |
+| `R` | inverte il verso delle sinapsi selezionate |
+| Ctrl mentre si crea, si rilascia o si incolla | niente collegamento automatico |
+| Canc | elimina la selezione e le sinapsi collegate |
+| Ctrl+Z, Ctrl+Shift+Z | annulla, ripeti |
+| Ctrl+C, Ctrl+V, Ctrl+D | copia, incolla, duplica: la copia segue il cursore e si posa con un clic |
+| tasto centrale o Spazio+trascina; rotella | pan; zoom |
+
+L'**ispettore** a destra mostra e modifica i campi della selezione. Con più elementi selezionati, una modifica vale per tutti. Uno spostamento o un incolla che finirebbe su punti occupati non viene eseguito. Lo stesso vale per `R` se la sinapsi opposta esiste già.
+
+## Simulazione
+
+- Comandi: avvia, pausa, passo, azzera. Velocità da 1 passo al secondo a "massima".
+- Si può modificare il circuito in qualunque momento. Se la modifica cambia il calcolo, la simulazione torna a prima di t = 0; se cambia solo il disegno, prosegue.
+- Con un neurone selezionato, `S` gli manda un impulso al passo successivo. Vale solo per la sessione in corso: gli stimoli permanenti si scrivono nell'ispettore.
+- Il **raster** in basso ha una riga per neurone osservato e una colonna per passo. Si osserva la selezione o, se è vuota, tutti i neuroni con etichetta.
+
+## File
+
+Estensione `.hxn`, JSON leggibile. Esempi in `examples/`.
+
+```json
+{
+  "format": "hexaxon",
+  "version": 1,
+  "neurons": [
+    {"id": 1, "q": 0, "r": 0, "label": "in", "threshold": 1, "refractory": 0, "leak": 0, "stimulus": [0, 1, 2]}
+  ],
+  "synapses": [
+    {"from": 1, "to": 1, "weight": 1, "delay": 1}
+  ]
+}
+```
+
+- `id` interi positivi, unici, mai riassegnati. In lettura i campi omessi prendono il default di `MODEL.md`; `id`, `q`, `r`, `from`, `to` sono obbligatori.
+- Un file non valido (campo fuori intervallo, id o posizione doppi, sinapsi verso un neurone inesistente, versione sconosciuta) non viene aperto. Il messaggio dice quale elemento è sbagliato e il circuito corrente resta intatto.
+- Aprire e salvare senza modifiche produce lo stesso contenuto.
+- Lo stato della simulazione non si salva: basta rieseguirla.
+
+## Fuori dalla 1.0
+
+Apprendimento e plasticità, induzione automatica di circuiti, GPU, moduli gerarchici, versione web, percorsi delle sinapsi disegnati a mano, plugin, scripting, temi. Le idee rimandate stanno in fondo a `ROADMAP.md`.
