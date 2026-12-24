@@ -14,6 +14,18 @@ bool areNeighbours(Hex a, Hex b) {
     return std::ranges::any_of(kNeighbours, [&](Hex n) { return a + n == b; });
 }
 
+// ASCII and the accented letters of Latin-1, enough for Italian.
+std::string lowerCase(std::string_view text) {
+    std::string out(text);
+    for (std::size_t i = 0; i < out.size(); ++i) {
+        const auto c = static_cast<unsigned char>(out[i]);
+        const bool accented = i > 0 && static_cast<unsigned char>(out[i - 1]) == 0xc3 &&
+                              c >= 0x80 && c <= 0x9e && c != 0x97;  // not ×
+        if ((c >= 'A' && c <= 'Z') || accented) out[i] = static_cast<char>(c + 0x20);
+    }
+    return out;
+}
+
 void connectContacts(const Circuit& before, Circuit& after) {
     const auto contacts = newContacts(before, after);
     after.synapses.insert(after.synapses.end(), contacts.begin(), contacts.end());
@@ -95,6 +107,74 @@ Circuit withReversed(const Circuit& circuit, const Selection& selection) {
         if (selection.synapses.contains({s.from, s.to})) std::swap(s.from, s.to);
     }
     return after;
+}
+
+Circuit partOf(const Circuit& circuit, const Selection& selection) {
+    Circuit part;
+    for (const Neuron& n : circuit.neurons) {
+        if (selection.neurons.contains(n.id)) part.neurons.push_back(n);
+    }
+    for (const Synapse& s : circuit.synapses) {
+        if (selection.neurons.contains(s.from) && selection.neurons.contains(s.to)) {
+            part.synapses.push_back(s);
+        }
+    }
+    return part;
+}
+
+Circuit centered(Circuit piece) {
+    if (piece.neurons.empty()) return piece;
+    Point min = toPlane(piece.neurons.front().position);
+    Point max = min;
+    for (const Neuron& n : piece.neurons) {
+        const Point p = toPlane(n.position);
+        min = {std::min(min.x, p.x), std::min(min.y, p.y)};
+        max = {std::max(max.x, p.x), std::max(max.y, p.y)};
+    }
+    const Hex middle = nearestHex({(min.x + max.x) / 2, (min.y + max.y) / 2});
+    for (Neuron& n : piece.neurons) n.position = n.position + Hex{-middle.q, -middle.r};
+    return piece;
+}
+
+Circuit withPiece(const Circuit& circuit, const Circuit& piece, std::int32_t firstId, Hex position,
+                  bool connect) {
+    Circuit after = circuit;
+    std::unordered_map<std::int32_t, std::int32_t> newId;
+    std::int32_t id = firstId;
+    for (Neuron n : piece.neurons) {
+        newId[n.id] = id;
+        n.id = id++;
+        n.position = n.position + position;
+        after.neurons.push_back(std::move(n));
+    }
+    for (Synapse s : piece.synapses) {
+        s.from = newId.at(s.from);
+        s.to = newId.at(s.to);
+        after.synapses.push_back(s);
+    }
+    if (connect) {
+        for (const Synapse& s : newContacts(circuit, after)) {
+            // Neighbours inside the piece were already so.
+            if (s.from < firstId || s.to < firstId) after.synapses.push_back(s);
+        }
+    }
+    return after;
+}
+
+const Neuron* findLabel(const Circuit& circuit, std::string_view text,
+                        std::optional<std::int32_t> previous) {
+    const std::string wanted = lowerCase(text);
+    const auto& neurons = circuit.neurons;
+    std::size_t start = 0;
+    if (previous) {
+        const auto it = std::ranges::find(neurons, *previous, &Neuron::id);
+        if (it != neurons.end()) start = static_cast<std::size_t>(it - neurons.begin()) + 1;
+    }
+    for (std::size_t k = 0; k < neurons.size(); ++k) {
+        const Neuron& n = neurons[(start + k) % neurons.size()];
+        if (!n.label.empty() && lowerCase(n.label).find(wanted) != std::string::npos) return &n;
+    }
+    return nullptr;
 }
 
 Selection restricted(const Selection& selection, const Circuit& circuit) {

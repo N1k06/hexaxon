@@ -16,6 +16,7 @@ add_executable(app_tests
   app/camera_test.cpp
   app/edit_test.cpp
   app/editing_test.cpp
+  app/placing_test.cpp
   app/session_test.cpp
   app/state_test.cpp
   app/window_title_test.cpp)

@@ -42,6 +42,20 @@ Circuit withMove(const Circuit& circuit, const Selection& selection, Hex offset,
 Circuit without(const Circuit& circuit, const Selection& selection);
 Circuit withReversed(const Circuit& circuit, const Selection& selection);
 
+// The selected neurons with the synapses among them, as they are.
+Circuit partOf(const Circuit& circuit, const Selection& selection);
+// The same circuit with its middle at the origin, to be placed under the cursor.
+Circuit centered(Circuit piece);
+// Adds a piece with its origin at `position`; its neurons take the ids from
+// `firstId` on. Its synapses are followed by the contacts with the circuit.
+Circuit withPiece(const Circuit& circuit, const Circuit& piece, std::int32_t firstId, Hex position,
+                  bool connect);
+
+// The first neuron after `previous`, going round, whose label contains the
+// text, upper or lower case. Without a previous one, from the beginning.
+const Neuron* findLabel(const Circuit& circuit, std::string_view text,
+                        std::optional<std::int32_t> previous);
+
 // What is left of the selection in another circuit.
 Selection restricted(const Selection& selection, const Circuit& circuit);
 

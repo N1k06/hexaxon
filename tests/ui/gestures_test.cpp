@@ -104,7 +104,6 @@ public:
         return at(Point{c.x + n.x * 0.3, c.y + n.y * 0.3});
     }
 
-    // Row of the inspector for neurons or for synapses.
     int rasterRow() const { return ui_.rasterRow; }
 
     // Middle of a cell of the raster.
@@ -112,6 +111,7 @@ public:
         return {104.0f + 24.5f * static_cast<float>(column), 772.0f + 27.0f * static_cast<float>(row)};
     }
 
+    // Row of the inspector for neurons or for synapses.
     void setField(float y, const char* text) {
         click({1500, y});
         press(ImGuiKey_A, {ImGuiMod_Ctrl});
@@ -329,4 +329,92 @@ TEST_CASE("the raster scrolls to the row of the selected neuron, then leaves the
     ImGui::GetIO().AddKeyEvent(ImGuiMod_Shift, false);
     s.frames(2);
     CHECK(s.rasterRow() == there - 2);
+}
+
+TEST_CASE("copy, open another file, paste under the cursor") {
+    Screen s;
+    const std::filesystem::path root = HEXAXON_SOURCE_DIR;
+    update(s.state, OpenFile{root / "examples/ring.hxn"});
+    update(s.state, SelectArea{{-10, -10}, {10, 10}, false});
+    s.frames(2);
+    s.press(ImGuiKey_C, {ImGuiMod_Ctrl});
+    update(s.state, Leave{Leaving::New});
+    s.frames(2);
+    s.press(ImGuiKey_V, {ImGuiMod_Ctrl});
+    REQUIRE(s.state.placing);
+    s.moveTo(s.at(Hex{1, 1}));
+    s.frames(2);
+    CHECK(s.state.circuit.neurons.empty());
+    s.click(s.at(Hex{1, 1}));
+    s.rest();
+    CHECK_FALSE(s.state.placing);
+    REQUIRE(s.state.circuit.neurons.size() == 9);
+    CHECK(s.state.selection.neurons.size() == 9);
+    // "clear", in the middle of the ring, is where the mouse was.
+    const auto clear = std::ranges::find(s.state.circuit.neurons, std::string("clear"), &Neuron::label);
+    CHECK(clear->position == Hex{1, 1});
+    CHECK(s.state.circuit.synapses.size() == 14);
+    CHECK(s.state.circuit == partOf(s.state.circuit, s.state.selection));
+}
+
+TEST_CASE("a duplicate connects to its new neighbours, not with Ctrl; Esc drops it") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    REQUIRE(s.state.circuit.neurons.size() == 1);
+    s.press(ImGuiKey_D, {ImGuiMod_Ctrl});
+    REQUIRE(s.state.placing);
+    s.press(ImGuiKey_Escape);
+    CHECK_FALSE(s.state.placing);
+
+    s.press(ImGuiKey_D, {ImGuiMod_Ctrl});
+    s.click(s.at(Hex{1, 0}));
+    s.rest();
+    CHECK(s.state.circuit.neurons.size() == 2);
+    CHECK(synapses(s) == std::vector{Synapse{1, 2, 1, 1}});
+
+    s.press(ImGuiKey_D, {ImGuiMod_Ctrl});
+    s.hold(ImGuiMod_Ctrl, true);
+    s.click(s.at(Hex{2, 0}));
+    s.hold(ImGuiMod_Ctrl, false);
+    s.rest();
+    CHECK(s.state.circuit.neurons.size() == 3);
+    CHECK(synapses(s).size() == 1);
+
+    // On an occupied point it keeps following the cursor.
+    s.press(ImGuiKey_D, {ImGuiMod_Ctrl});
+    s.click(s.at(Hex{0, 0}));
+    s.rest();
+    CHECK(s.state.circuit.neurons.size() == 3);
+    CHECK(s.state.placing);
+}
+
+TEST_CASE("searching while typing, Enter for the next one, Esc to close") {
+    Screen s;
+    const std::filesystem::path root = HEXAXON_SOURCE_DIR;
+    update(s.state, OpenFile{root / "examples/comparator.hxn"});
+    s.frames(2);
+    const auto selected = [&] {
+        REQUIRE(s.state.selection.neurons.size() == 1);
+        return std::ranges::find(s.state.circuit.neurons, *s.state.selection.neurons.begin(), &Neuron::id)->label;
+    };
+    s.press(ImGuiKey_F, {ImGuiMod_Ctrl});
+    s.frames(2);
+    s.type("MIN");
+    CHECK(selected() == "aMin");
+    s.press(ImGuiKey_Enter);
+    s.frames(3);
+    CHECK(selected() == "bMin");
+    s.press(ImGuiKey_Enter);
+    s.frames(3);
+    CHECK(selected() == "min");
+    // Clicks on the field do not reach the canvas under it.
+    s.click({1100, 115});
+    s.rest();
+    CHECK(selected() == "min");
+    s.press(ImGuiKey_Escape);
+    s.frames(3);
+    CHECK_FALSE(ImGui::GetIO().WantTextInput);
+    const std::size_t count = s.state.circuit.neurons.size();
+    s.press(ImGuiKey_Delete);  // shortcuts work again
+    CHECK(s.state.circuit.neurons.size() == count - 1);
 }

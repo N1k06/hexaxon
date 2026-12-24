@@ -22,13 +22,14 @@ inline constexpr std::array kSpeeds = {1, 2, 5, 10, 20, 50, 100, 1000, kMaximumS
 // Commands that would lose unsaved changes.
 enum class Leaving { New, Open, Quit };
 
-enum class FileDialog { Open, Save };
+enum class FileDialog { Open, Save, Insert };
 
 struct AppState {
     Circuit circuit;
     std::uint64_t revision = 0;  // changes whenever the circuit does
     Selection selection;
     History history;
+    std::optional<Circuit> placing;  // follows the cursor until placed, see centered()
     std::int32_t nextId = 1;  // ids are never reused
 
     std::filesystem::path path;  // empty if the circuit has never been saved
@@ -68,6 +69,13 @@ struct AddSynapse { std::int32_t from; std::int32_t to; std::int32_t weight; };
 struct MoveSelection { Hex offset; bool connect; };
 struct DeleteSelection {};
 struct ReverseSelection {};
+// Pasted, duplicated or inserted neurons follow the cursor until Place.
+struct Paste { std::string text; };  // a circuit in .hxn format, from the clipboard
+struct Duplicate {};
+struct Insert {};  // asks for a file
+struct InsertFile { std::filesystem::path path; };
+struct Place { Hex position; bool connect; };
+struct CancelPlacing {};
 struct Undo {};
 struct Redo {};
 
@@ -86,6 +94,9 @@ struct SelectNeuron { std::int32_t id; bool extend; };
 struct SelectSynapse { SynapseEnds ends; bool extend; };
 struct SelectArea { Point min; Point max; bool extend; };  // neurons with the center inside
 struct ClearSelection {};
+// Selects a neuron by label and shows it: the first one, or the next after the
+// selected one.
+struct FindNeuron { std::string text; bool next; };
 
 // Simulation.
 struct Run {};
@@ -104,7 +115,8 @@ struct FitCamera { Point canvasSize; };  // from the canvas, see needsFit
 
 using Action = std::variant<Leave, DiscardChanges, StayHere, Save, SaveAs, OpenFile, SaveFile,
                             CloseDialog, AddNeuron, AddSynapse, MoveSelection, DeleteSelection,
-                            ReverseSelection, Undo, Redo, SetLabel, SetThreshold, SetRefractory,
+                            ReverseSelection, Paste, Duplicate, Insert, InsertFile, Place,
+                            CancelPlacing, FindNeuron, Undo, Redo, SetLabel, SetThreshold, SetRefractory,
                             SetLeak, SetStimulus, SetWeight, SetDelay, RejectInput, SelectNeuron,
                             SelectSynapse, SelectArea, ClearSelection, Run, Pause, StepOnce, Reset,
                             SetSpeed, PulseSelection, GoToStep, PanCamera, ZoomCamera, ShowAll, FitCamera>;

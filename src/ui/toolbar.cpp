@@ -25,7 +25,7 @@ void dimText(const char* text) {
     ImGui::PopStyleColor();
 }
 
-void drawMenus(const AppState& state, ActionQueue& actions) {
+void drawMenus(const AppState& state, UiState& ui, ActionQueue& actions) {
     const bool neurons = !state.selection.neurons.empty();
     const bool synapses = !state.selection.synapses.empty();
     const auto item = [&](const char* name, const char* shortcut, bool enabled, Action action) {
@@ -49,12 +49,17 @@ void drawMenus(const AppState& state, ActionQueue& actions) {
     menu("File", [&] {
         item("Nuovo", "Ctrl+N", true, Leave{Leaving::New});
         item("Apri…", "Ctrl+O", true, Leave{Leaving::Open});
+        item("Inserisci circuito…", nullptr, true, Insert{});
         item("Salva", "Ctrl+S", true, Save{});
         item("Salva con nome…", "Ctrl+Shift+S", true, SaveAs{});
     });
     menu("Modifica", [&] {
         item("Annulla", "Ctrl+Z", state.history.canUndo(), Undo{});
         item("Ripeti", "Ctrl+Shift+Z", state.history.canRedo(), Redo{});
+        if (ImGui::MenuItem("Copia", "Ctrl+C", false, neurons)) copySelection(state);
+        if (ImGui::MenuItem("Incolla", "Ctrl+V")) actions.push_back(pasteFromClipboard());
+        item("Duplica", "Ctrl+D", neurons, Duplicate{});
+        if (ImGui::MenuItem("Trova…", "Ctrl+F")) openFind(ui);
         item("Inverti", "R", synapses, ReverseSelection{});
         item("Elimina", "Canc", neurons || synapses, DeleteSelection{});
     });
@@ -78,7 +83,7 @@ void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions) {
     // Everything is 30 pixels high, centered in the bar.
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2{narrow ? 7.0f : 10.0f, 8});
     ImGui::SetCursorPos({6, 9});
-    drawMenus(state, actions);
+    drawMenus(state, ui, actions);
 
     if (!narrow) {
         ImGui::SameLine(250);

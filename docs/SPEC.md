@@ -54,10 +54,15 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | Ctrl mentre si crea, si rilascia o si incolla | niente collegamento automatico |
 | Canc | elimina la selezione e le sinapsi collegate |
 | Ctrl+Z, Ctrl+Shift+Z | annulla, ripeti |
-| Ctrl+C, Ctrl+V, Ctrl+D | copia, incolla, duplica: la copia segue il cursore e si posa con un clic |
+| Ctrl+C, Ctrl+V, Ctrl+D | copia, incolla, duplica: la copia segue il cursore e si posa con un clic; Esc la abbandona |
+| Ctrl+F | cerca un neurone per etichetta |
 | tasto centrale o Spazio+trascina; rotella | pan; zoom |
 
-I **menu** raccolgono gli stessi comandi: File (nuovo, apri, salva, salva con nome: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S), Modifica (annulla, ripeti, inverti, elimina) e Vista (adatta, che inquadra tutto il circuito).
+I **menu** raccolgono gli stessi comandi: File (nuovo, apri, inserisci circuito, salva, salva con nome: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S), Modifica (annulla, ripeti, copia, incolla, duplica, trova, inverti, elimina) e Vista (adatta, che inquadra tutto il circuito).
+
+**Copia** mette negli appunti di sistema i neuroni selezionati e le sinapsi tra loro, come testo `.hxn`: si può incollare in un altro file, anche in un'altra finestra. **Inserisci circuito…** fa lo stesso con il contenuto di un file. Etichette, parametri e stimoli restano uguali; gli id sono nuovi. I neuroni posati diventano la selezione.
+
+**Trova** apre un campo sul canvas: mentre si scrive viene selezionato e centrato il primo neurone la cui etichetta contiene il testo, senza distinguere le maiuscole. Invio passa al successivo, Esc chiude.
 
 L'**ispettore** a destra mostra e modifica i campi della selezione. Con più elementi selezionati, una modifica vale per tutti. Uno spostamento o un incolla che finirebbe su punti occupati non viene eseguito. Lo stesso vale per `R` se la sinapsi opposta esiste già.
 

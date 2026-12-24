@@ -72,9 +72,9 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 ## Fase 5: Comporre
 
-- [ ] Copia, incolla, duplica, anche tra file diversi
-- [ ] "Inserisci circuito…": il contenuto di un `.hxn` arriva come selezione da posizionare
-- [ ] Ricerca di un neurone per etichetta
+- [x] Copia, incolla, duplica, anche tra file diversi
+- [x] "Inserisci circuito…": il contenuto di un `.hxn` arriva come selezione da posizionare
+- [x] Ricerca di un neurone per etichetta
 - [ ] Rete di ordinamento a 4 ingressi composta con `comparator`, salvata in `examples/`
 - [ ] Macchina di Turing che inverte bit, composta con gli altri moduli, salvata in `examples/`
 

@@ -4,6 +4,7 @@
 #include <string>
 #include <utility>
 
+#include "core/hxn.h"
 #include "dejavu_sans.inc"
 #include "dejavu_sans_bold.inc"
 #include "ui/panels.h"
@@ -21,6 +22,21 @@ double visibility(double scale, double gone, double full) {
 
 std::string displayName(const Neuron& neuron) {
     return neuron.label.empty() ? "neurone " + std::to_string(neuron.id) : neuron.label;
+}
+
+void copySelection(const AppState& state) {
+    const Circuit part = partOf(state.circuit, state.selection);
+    if (!part.neurons.empty()) ImGui::SetClipboardText(formatHxn(part).c_str());
+}
+
+Paste pasteFromClipboard() {
+    const char* text = ImGui::GetClipboardText();
+    return {text ? text : ""};
+}
+
+void openFind(UiState& ui) {
+    ui.finding = true;
+    ui.focusFind = true;
 }
 
 void setUpUi(UiState& ui) {
@@ -54,7 +70,7 @@ void setUpUi(UiState& ui) {
 
 namespace {
 
-void handleShortcuts(ActionQueue& actions) {
+void handleShortcuts(const AppState& state, UiState& ui, ActionQueue& actions) {
     // Typing in a field, an open menu or a question come first.
     if (ImGui::GetIO().WantTextInput ||
         ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup)) {
@@ -69,6 +85,11 @@ void handleShortcuts(ActionQueue& actions) {
     on(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, SaveAs{});
     on(ImGuiMod_Ctrl | ImGuiKey_Z, Undo{});
     on(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, Redo{});
+    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C)) copySelection(state);
+    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_V)) actions.push_back(pasteFromClipboard());
+    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F)) openFind(ui);
+    on(ImGuiMod_Ctrl | ImGuiKey_D, Duplicate{});
+    if (state.placing) on(ImGuiKey_Escape, CancelPlacing{});
     on(ImGuiKey_Delete, DeleteSelection{});
     on(ImGuiKey_R, ReverseSelection{});
     on(ImGuiKey_S, PulseSelection{});
@@ -114,7 +135,7 @@ void drawUi(const AppState& state, UiState& ui, ActionQueue& actions) {
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                      ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings |
                      ImGuiWindowFlags_NoBringToFrontOnFocus);
-    handleShortcuts(actions);
+    handleShortcuts(state, ui, actions);
     drawToolbar(state, ui, actions);
 
     // The inspector comes first: a field being typed is confirmed before the

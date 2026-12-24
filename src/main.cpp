@@ -20,7 +20,7 @@ hexaxon::Action showFileDialog(const hexaxon::AppState& state) {
     const nfdu8filteritem_t filter{"Circuiti Hexaxon", "hxn"};
     const std::string folder = state.path.empty() ? "" : state.path.parent_path().string();
     const char* start = folder.empty() ? nullptr : folder.c_str();
-    const bool open = state.dialog == hexaxon::FileDialog::Open;
+    const bool open = state.dialog != hexaxon::FileDialog::Save;
 
     if (NFD_Init() != NFD_OKAY) {
         return hexaxon::CloseDialog{"finestra dei file non disponibile: serve xdg-desktop-portal"};
@@ -33,7 +33,9 @@ hexaxon::Action showFileDialog(const hexaxon::AppState& state) {
     if (result == NFD_OKAY) {
         const std::filesystem::path path = chosen;
         NFD_FreePathU8(chosen);
-        if (open) {
+        if (state.dialog == hexaxon::FileDialog::Insert) {
+            answer = hexaxon::InsertFile{path};
+        } else if (open) {
             answer = hexaxon::OpenFile{path};
         } else {
             answer = hexaxon::SaveFile{path};

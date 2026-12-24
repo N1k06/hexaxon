@@ -13,7 +13,7 @@ namespace hexaxon {
 
 // What the mouse is doing on the canvas between press and release.
 struct Gesture {
-    enum class Kind { None, Press, Move, Connect, Area, Create, Ignored };
+    enum class Kind { None, Press, Move, Connect, Area, Create, Place, Ignored };
 
     Kind kind = Kind::None;
     Hit hit;                // under the mouse when pressed
@@ -35,12 +35,18 @@ struct UiState {
         std::uint64_t revision = 0;
         Gesture::Kind kind = Gesture::Kind::None;
         Selection moving;
+        std::optional<Circuit> piece;  // being placed
         Hex target;
         bool connect = false;
         Circuit circuit;
         bool valid = false;
     };
     std::optional<Preview> preview;
+
+    // Search field over the canvas.
+    bool finding = false;
+    bool focusFind = false;
+    std::string findText;
 
     // Raster: first step and row in view.
     std::int64_t rasterStep = 0;

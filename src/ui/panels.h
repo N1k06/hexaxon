@@ -41,6 +41,11 @@ void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions);
 void drawRaster(const AppState& state, UiState& ui, ActionQueue& actions);
 void drawInspector(const AppState& state, UiState& ui, ActionQueue& actions);
 
+// The clipboard holds text in .hxn format, so it works between two windows.
+void copySelection(const AppState& state);
+Paste pasteFromClipboard();
+void openFind(UiState& ui);
+
 struct View;
 // Reads the mouse over the canvas, which must be the last ImGui item.
 void handleGestures(const AppState& state, UiState& ui, const View& view, ActionQueue& actions);

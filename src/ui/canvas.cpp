@@ -1,6 +1,10 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <string>
+
+#include <imgui.h>
+#include <misc/cpp/imgui_stdlib.h>
 
 #include "ui/panels.h"
 
@@ -45,6 +49,35 @@ void moveCamera(const View& view, ActionQueue& actions) {
     }
 }
 
+// Over the canvas: a window of its own, so that the canvas does not see its clicks.
+void drawFind(UiState& ui, const View& view, ActionQueue& actions) {
+    if (!ui.finding) return;
+    constexpr float kWidth = 260;
+    ImGui::SetCursorScreenPos({view.max.x - kWidth - 12, view.min.y + 44});
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, color::kPanel);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2{10, 8});
+    ImGui::BeginChild("find", {kWidth, 46}, 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::SetCursorPos({8, 8});
+    ImGui::SetNextItemWidth(kWidth - 16);
+    if (ui.focusFind) ImGui::SetKeyboardFocusHere();
+    ui.focusFind = false;
+    const std::string before = ui.findText;
+    const bool enter = ImGui::InputTextWithHint("##label", "Trova un'etichetta", &ui.findText,
+                                                ImGuiInputTextFlags_EnterReturnsTrue |
+                                                    ImGuiInputTextFlags_AutoSelectAll);
+    if (ImGui::IsItemDeactivated() && ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        ui.finding = false;
+    } else if (enter) {
+        actions.push_back(FindNeuron{ui.findText, true});
+        ui.focusFind = true;  // Enter again for the next one
+    } else if (ui.findText != before) {
+        actions.push_back(FindNeuron{ui.findText, false});
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+}
+
 }  // namespace
 
 void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
@@ -70,6 +103,7 @@ void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
     drawGesture(state, ui, view, drawList);
     drawMessage(state, view, drawList);
     drawList.PopClipRect();
+    drawFind(ui, view, actions);
 }
 
 }  // namespace hexaxon

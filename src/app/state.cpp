@@ -63,6 +63,7 @@ void load(AppState& state, Circuit circuit, std::filesystem::path path) {
     state.saved = circuit;
     state.selection = {};
     state.history = {};
+    state.placing.reset();
     state.path = std::move(path);
     state.nextId = 1;
     for (const Neuron& neuron : circuit.neurons) {
@@ -212,6 +213,54 @@ void apply(AppState& state, const ReverseSelection&) {
     }
 }
 
+void startPlacing(AppState& state, Circuit piece) {
+    if (!piece.neurons.empty()) state.placing = centered(std::move(piece));
+}
+
+void apply(AppState& state, const Paste& action) {
+    ReadResult read = parseHxn(action.text);
+    if (!read.circuit || read.circuit->neurons.empty()) {
+        state.message = "niente da incollare: gli appunti non contengono neuroni";
+        return;
+    }
+    startPlacing(state, std::move(*read.circuit));
+}
+
+void apply(AppState& state, const Duplicate&) {
+    startPlacing(state, partOf(state.circuit, state.selection));
+}
+
+void apply(AppState& state, const Insert&) { state.dialog = FileDialog::Insert; }
+
+void apply(AppState& state, const InsertFile& action) {
+    state.dialog.reset();
+    ReadResult file = readHxn(action.path);
+    if (file.circuit && file.circuit->neurons.empty()) file = {std::nullopt, "non contiene neuroni"};
+    if (!file.circuit) {
+        state.message = action.path.filename().string() + ": " + file.error;
+        return;
+    }
+    startPlacing(state, std::move(*file.circuit));
+}
+
+void apply(AppState& state, const Place& action) {
+    if (!state.placing) return;
+    const Circuit& piece = *state.placing;
+    const auto count = static_cast<std::int64_t>(piece.neurons.size());
+    if (state.nextId + count > std::numeric_limits<std::int32_t>::max()) {
+        state.message = "id esauriti: il circuito contiene già il più grande possibile";
+        return;
+    }
+    const std::int32_t first = state.nextId;
+    if (!change(state, withPiece(state.circuit, piece, first, action.position, action.connect))) return;
+    state.nextId = static_cast<std::int32_t>(first + count);
+    state.selection = {};
+    for (std::int32_t id = first; id < state.nextId; ++id) state.selection.neurons.insert(id);
+    state.placing.reset();
+}
+
+void apply(AppState& state, const CancelPlacing&) { state.placing.reset(); }
+
 void apply(AppState& state, const Undo&) {
     if (auto circuit = state.history.undo(state.circuit)) replaceCircuit(state, std::move(*circuit));
 }
@@ -279,6 +328,20 @@ void apply(AppState& state, const SelectArea& action) {
 }
 
 void apply(AppState& state, const ClearSelection&) { state.selection = {}; }
+
+void apply(AppState& state, const FindNeuron& action) {
+    if (action.text.empty()) return;
+    std::optional<std::int32_t> previous;
+    if (action.next && !state.selection.neurons.empty()) previous = *state.selection.neurons.rbegin();
+    const Neuron* found = findLabel(state.circuit, action.text, previous);
+    if (!found) {
+        state.message = "nessuna etichetta contiene \"" + action.text + "\"";
+        return;
+    }
+    state.selection = {{found->id}, {}};
+    state.camera.center = toPlane(found->position);
+    state.autoFit = false;
+}
 
 // ---------------------------------------------------------------- simulation
 
