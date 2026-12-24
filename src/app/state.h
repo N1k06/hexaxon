@@ -38,6 +38,7 @@ struct AppState {
     std::string message;         // last error, in Italian; empty if none
 
     std::optional<Leaving> leaving;    // waiting for "save the changes?"
+    std::filesystem::path opening;     // file to open then, empty to ask for it
     std::optional<FileDialog> dialog;  // main opens it and answers with an action
     bool quit = false;
 
@@ -54,7 +55,7 @@ struct AppState {
 // What the user wants.
 
 // Files. New, open and quit ask first when there are unsaved changes.
-struct Leave { Leaving how; };
+struct Leave { Leaving how; std::filesystem::path path = {}; };  // Open: which file, if known
 struct DiscardChanges {};  // answers to the question; the third is Save
 struct StayHere {};
 struct Save {};

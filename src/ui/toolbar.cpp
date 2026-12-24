@@ -47,8 +47,14 @@ void drawMenus(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{0, 0});
     ImGui::PushStyleColor(ImGuiCol_Button, color::kPanel);
     menu("File", [&] {
-        item("Nuovo", "Ctrl+N", true, Leave{Leaving::New});
+        item("Nuovo", ui.browser ? nullptr : "Ctrl+N", true, Leave{Leaving::New});
         item("Apri…", "Ctrl+O", true, Leave{Leaving::Open});
+        if (!ui.examples.empty() && ImGui::BeginMenu("Esempi")) {
+            for (const std::filesystem::path& path : ui.examples) {
+                item(path.stem().string().c_str(), nullptr, true, Leave{Leaving::Open, path});
+            }
+            ImGui::EndMenu();
+        }
         item("Inserisci circuito…", nullptr, true, Insert{});
         item("Salva", "Ctrl+S", true, Save{});
         item("Salva con nome…", "Ctrl+Shift+S", true, SaveAs{});
@@ -57,7 +63,13 @@ void drawMenus(const AppState& state, UiState& ui, ActionQueue& actions) {
         item("Annulla", "Ctrl+Z", state.history.canUndo(), Undo{});
         item("Ripeti", "Ctrl+Shift+Z", state.history.canRedo(), Redo{});
         if (ImGui::MenuItem("Copia", "Ctrl+C", false, neurons)) copySelection(state);
-        if (ImGui::MenuItem("Incolla", "Ctrl+V")) actions.push_back(pasteFromClipboard());
+        if (ImGui::MenuItem("Incolla", "Ctrl+V")) {
+            if (ui.browser) {
+                ui.pasteRequested = true;
+            } else {
+                actions.push_back(pasteFromClipboard());
+            }
+        }
         item("Duplica", "Ctrl+D", neurons, Duplicate{});
         if (ImGui::MenuItem("Trova…", "Ctrl+F")) openFind(ui);
         item("Inverti", "R", synapses, ReverseSelection{});

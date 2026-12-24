@@ -53,7 +53,7 @@ embed_font(ui assets/fonts/DejaVuSans-Bold.ttf dejavu_sans_bold)
 target_include_directories(ui PUBLIC src)
 target_link_libraries(ui PUBLIC app core imgui PRIVATE hexaxon_warnings)
 
-add_executable(hexaxon src/main.cpp)
+add_executable(hexaxon src/main.cpp src/desktop.cpp)
 target_link_libraries(hexaxon PRIVATE ui app imgui_glfw_opengl3 nfd hexaxon_warnings)
 if(HEXAXON_SANITIZE)
   target_sources(hexaxon PRIVATE src/lsan_suppressions.cpp)

@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "app/state.h"
 #include "ui/geometry.h"
@@ -42,6 +44,11 @@ struct UiState {
         bool valid = false;
     };
     std::optional<Preview> preview;
+
+    // Set by main when running in a web page.
+    bool browser = false;
+    std::vector<std::filesystem::path> examples;
+    bool pasteRequested = false;  // from the menu; a browser answers later
 
     // Search field over the canvas.
     bool finding = false;

@@ -290,3 +290,22 @@ TEST_CASE("ring, built side by side, needs only some directions and signs correc
     }
     CHECK(compile(state.circuit) == compile(example));
 }
+
+TEST_CASE("opening a known file asks first about unsaved changes, without a dialog") {
+    AppState state;
+    const auto ring = kRoot / "examples/ring.hxn";
+    send(state, AddNeuron{{0, 0}, true}, Leave{Leaving::Open, ring});
+    CHECK(state.leaving == Leaving::Open);
+    CHECK(state.circuit.neurons.size() == 1);
+    send(state, StayHere{});
+    CHECK(state.circuit.neurons.size() == 1);
+    // The refused file is forgotten.
+    send(state, Leave{Leaving::Open}, DiscardChanges{});
+    CHECK(state.dialog == FileDialog::Open);
+    send(state, CloseDialog{}, Leave{Leaving::Open, ring}, DiscardChanges{});
+    CHECK_FALSE(state.dialog);
+    CHECK(state.path == ring);
+    CHECK(state.circuit.neurons.size() == 9);
+    send(state, Leave{Leaving::Open, kRoot / "examples/fsm.hxn"});
+    CHECK(state.path.filename() == "fsm.hxn");
+}

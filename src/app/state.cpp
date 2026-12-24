@@ -78,11 +78,26 @@ void load(AppState& state, Circuit circuit, std::filesystem::path path) {
     state.fittedSize = {};
 }
 
+void open(AppState& state, const std::filesystem::path& path) {
+    ReadResult file = readHxn(path);
+    if (!file.circuit) {
+        state.message = path.filename().string() + ": " + file.error;
+        return;
+    }
+    load(state, std::move(*file.circuit), path);
+}
+
 void leave(AppState& state, Leaving how) {
     state.leaving.reset();
     switch (how) {
         case Leaving::New: load(state, {}, {}); break;
-        case Leaving::Open: state.dialog = FileDialog::Open; break;
+        case Leaving::Open:
+            if (state.opening.empty()) {
+                state.dialog = FileDialog::Open;
+            } else {
+                open(state, std::exchange(state.opening, {}));
+            }
+            break;
         case Leaving::Quit: state.quit = true; break;
     }
 }
@@ -124,6 +139,7 @@ void select(std::set<T>& selected, const T& element) {
 // ---------------------------------------------------------------- files
 
 void apply(AppState& state, const Leave& action) {
+    state.opening = action.path;
     if (state.modified) {
         state.leaving = action.how;
     } else {
@@ -149,12 +165,7 @@ void apply(AppState& state, const SaveAs&) { state.dialog = FileDialog::Save; }
 
 void apply(AppState& state, const OpenFile& action) {
     state.dialog.reset();
-    ReadResult file = readHxn(action.path);
-    if (!file.circuit) {
-        state.message = action.path.filename().string() + ": " + file.error;
-        return;
-    }
-    load(state, std::move(*file.circuit), action.path);
+    open(state, action.path);
 }
 
 void apply(AppState& state, const SaveFile& action) {
