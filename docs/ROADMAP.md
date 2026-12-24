@@ -7,7 +7,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 | 0 Ossatura | si compila, si apre una finestra, i test girano | completata |
 | 1 Motore | i circuiti d'esempio girano nei test | completata |
 | 2 Vedere | si apre un esempio e lo si guarda funzionare | completata |
-| 3 Disegnare | si costruisce, si corregge e si salva un circuito | da fare |
+| 3 Disegnare | si costruisce, si corregge e si salva un circuito | completata |
 | 4 Capire | si vede nel tempo che cosa è successo e perché | da fare |
 | 5 Comporre | si assembla la macchina di Turing: **1.0** | da fare |
 
