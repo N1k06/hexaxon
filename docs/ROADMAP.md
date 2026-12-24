@@ -38,7 +38,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 ## Fase 2: Vedere
 
-- [ ] `AppState`, `Action`, `update`, `tick`
+- [x] `AppState`, `Action`, `update`, `tick`
 - [ ] Griglia puntinata, pan, zoom
 - [ ] Neuroni e sinapsi come in `canvas.png`, contatti come in `contacts.png`
 - [ ] Apertura di un file da riga di comando

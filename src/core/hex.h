@@ -14,6 +14,8 @@ struct Hex {
 struct Point {
     double x = 0;
     double y = 0;
+
+    bool operator==(const Point&) const = default;
 };
 
 Point toPlane(Hex hex);

@@ -29,7 +29,11 @@ add_library(core STATIC
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PRIVATE hexaxon_warnings nlohmann_json::nlohmann_json)
 
-add_library(app STATIC src/app/window_title.cpp)
+add_library(app STATIC
+  src/app/camera.cpp
+  src/app/session.cpp
+  src/app/state.cpp
+  src/app/window_title.cpp)
 target_include_directories(app PUBLIC src)
 target_link_libraries(app PUBLIC core PRIVATE hexaxon_warnings)
 
