@@ -31,6 +31,8 @@ target_link_libraries(core PRIVATE hexaxon_warnings nlohmann_json::nlohmann_json
 
 add_library(app STATIC
   src/app/camera.cpp
+  src/app/edit.cpp
+  src/app/history.cpp
   src/app/session.cpp
   src/app/state.cpp
   src/app/window_title.cpp)
@@ -41,6 +43,8 @@ add_library(ui STATIC
   src/ui/canvas.cpp
   src/ui/circuit_view.cpp
   src/ui/geometry.cpp
+  src/ui/gestures.cpp
+  src/ui/inspector.cpp
   src/ui/toolbar.cpp
   src/ui/ui.cpp)
 embed_font(ui assets/fonts/DejaVuSans.ttf dejavu_sans)
@@ -49,7 +53,7 @@ target_include_directories(ui PUBLIC src)
 target_link_libraries(ui PUBLIC app core imgui PRIVATE hexaxon_warnings)
 
 add_executable(hexaxon src/main.cpp)
-target_link_libraries(hexaxon PRIVATE ui app imgui_glfw_opengl3 hexaxon_warnings)
+target_link_libraries(hexaxon PRIVATE ui app imgui_glfw_opengl3 nfd hexaxon_warnings)
 if(HEXAXON_SANITIZE)
   target_sources(hexaxon PRIVATE src/lsan_suppressions.cpp)
 endif()

@@ -48,7 +48,7 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1 |
 | lo stesso con Alt | crea una sinapsi inibitoria di peso −1 |
 | clic, Shift+clic, rettangolo dal vuoto | seleziona |
-| trascinare il corpo di un neurone selezionato | sposta la selezione, agganciata ai punti |
+| trascinare il corpo di un neurone | sposta la selezione, agganciata ai punti; se il neurone non è selezionato, prima seleziona solo lui |
 | clic su una sinapsi, curva o ponte | la seleziona |
 | `R` | inverte il verso delle sinapsi selezionate |
 | Ctrl mentre si crea, si rilascia o si incolla | niente collegamento automatico |
@@ -57,12 +57,14 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | Ctrl+C, Ctrl+V, Ctrl+D | copia, incolla, duplica: la copia segue il cursore e si posa con un clic |
 | tasto centrale o Spazio+trascina; rotella | pan; zoom |
 
+I **menu** raccolgono gli stessi comandi: File (nuovo, apri, salva, salva con nome: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S), Modifica (annulla, ripeti, inverti, elimina) e Vista (adatta, che inquadra tutto il circuito).
+
 L'**ispettore** a destra mostra e modifica i campi della selezione. Con più elementi selezionati, una modifica vale per tutti. Uno spostamento o un incolla che finirebbe su punti occupati non viene eseguito. Lo stesso vale per `R` se la sinapsi opposta esiste già.
 
 ## Simulazione
 
 - Comandi: avvia, pausa, passo, azzera. Velocità da 1 passo al secondo a "massima", scelta da un menu: 1, 2, 5, 10, 20, 50, 100, 1000, massima. All'avvio 10.
-- Si può modificare il circuito in qualunque momento. Se la modifica cambia il calcolo, la simulazione torna a prima di t = 0; se cambia solo il disegno, prosegue.
+- Si può modificare il circuito in qualunque momento. Se la modifica cambia il calcolo, la simulazione torna a prima di t = 0 e, se era in corsa, riparte da sola; se cambia solo il disegno, prosegue.
 - Con un neurone selezionato, `S` gli manda un impulso al passo successivo. Vale solo per la sessione in corso: gli stimoli permanenti si scrivono nell'ispettore.
 - Il **raster** in basso ha una riga per neurone osservato e una colonna per passo. Si osserva la selezione o, se è vuota, tutti i neuroni con etichetta.
 

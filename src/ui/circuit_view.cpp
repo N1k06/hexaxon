@@ -15,7 +15,6 @@ namespace {
 // smaller than this or when more than this many are visible.
 constexpr double kSimpleScale = 12;
 constexpr std::size_t kDetailedSynapses = 5'000;
-constexpr double kBridgeHalfWidth = 0.173;
 constexpr double kBarThickness = 0.06;
 
 class CircuitView {
@@ -44,11 +43,12 @@ public:
             const Synapse& synapse = circuit.synapses[shape->synapse];
             if (simple_) {
                 draw_.AddLine(view_.toScreen(shape->path[0]), view_.toScreen(shape->path[3]),
-                              withAlpha(colorOf(synapse), 0.7), 0.5f);
+                              isSelected(synapse) ? color::kSelected : withAlpha(colorOf(synapse), 0.7),
+                              0.5f);
             } else if (shape->kind == SynapseShape::Kind::Contact) {
-                drawContact(*shape, synapse);
+                drawContact(*shape, synapse, isSelected(synapse));
             } else {
-                drawCurve(*shape, synapse);
+                drawCurve(*shape, synapse, isSelected(synapse));
             }
         }
 
@@ -64,6 +64,10 @@ public:
 private:
     static ImU32 colorOf(const Synapse& synapse) {
         return synapse.weight > 0 ? color::kExcites : color::kInhibits;
+    }
+
+    bool isSelected(const Synapse& synapse) const {
+        return state_.selection.synapses.contains({synapse.from, synapse.to});
     }
 
     bool isVisible(const Curve& points) const {
@@ -109,13 +113,18 @@ private:
         return synapse.delay == 1 ? "" : "d" + std::to_string(synapse.delay);
     }
 
-    void drawCurve(const SynapseShape& shape, const Synapse& synapse) {
+    void drawCurve(const SynapseShape& shape, const Synapse& synapse, bool selected) {
         const ImU32 color = colorOf(synapse);
         const float thickness = std::clamp(view_.pixels(0.032), 1.0f, 5.0f);
         const Point end = shape.path[3];
         const double tip = kArrowLength - 0.01;
         ImVec2 p[4];
         for (std::size_t i = 0; i < 4; ++i) p[i] = view_.toScreen(shape.path[i]);
+        if (selected) {
+            const ImU32 glow = withAlpha(color::kSelected, 0.55);
+            draw_.AddBezierCubic(p[0], p[1], p[2], p[3], glow, thickness + 6);
+            draw_.AddLine(p[3], at(end, shape.arrival, tip, 0), glow, thickness + 6);
+        }
         draw_.AddBezierCubic(p[0], p[1], p[2], p[3], color, thickness);
         if (synapse.weight > 0) {
             draw_.AddTriangleFilled(at(end, shape.arrival, 0, -0.085), at(end, shape.arrival, tip, 0),
@@ -141,7 +150,7 @@ private:
         text(ui_.bold, 0.17, middle, color, label);
     }
 
-    void drawContact(const SynapseShape& shape, const Synapse& synapse) {
+    void drawContact(const SynapseShape& shape, const Synapse& synapse, bool selected) {
         const ImU32 color = colorOf(synapse);
         const Point start = shape.path[0];
         const Point d = shape.arrival;
@@ -158,6 +167,11 @@ private:
         } else {
             box(start, d, 0, length, -half * 0.42, half * 0.42, color);
             box(start, d, length - kBarThickness, length, -half, half, color);
+        }
+
+        if (selected) {
+            draw_.AddQuad(at(start, d, 0, -half), at(start, d, length, -half),
+                          at(start, d, length, half), at(start, d, 0, half), color::kSelected, 2.5f);
         }
 
         const std::string weight = weightText(synapse);
@@ -212,8 +226,12 @@ private:
                     color::kLevel);
         }
         for (const Point corner : hexagon(center, kApothem)) draw_.PathLineTo(view_.toScreen(corner));
-        draw_.PathStroke(withAlpha(color::kOutline, strength), std::clamp(view_.pixels(0.024), 1.0f, 4.0f),
-                         ImDrawFlags_Closed);
+        const float line = std::clamp(view_.pixels(0.024), 1.0f, 4.0f);
+        if (state_.selection.neurons.contains(neuron.id)) {
+            draw_.PathStroke(color::kSelected, line + 2, ImDrawFlags_Closed);
+        } else {
+            draw_.PathStroke(withAlpha(color::kOutline, strength), line, ImDrawFlags_Closed);
+        }
 
         if (textAlpha_ == 0) return;
         const ImU32 ink = withAlpha(fired ? color::kDarkText : color::kText, strength);
@@ -254,7 +272,7 @@ private:
 
     // The whole label, when it is cut or too small to read.
     void drawTooltip() {
-        if (!ImGui::IsItemHovered()) return;
+        if (!ImGui::IsItemHovered() || ui_.gesture.kind != Gesture::Kind::None) return;
         const Point mouse = toPlane(view_.camera, view_.fromCenter(ImGui::GetIO().MousePos));
         for (std::size_t i = 0; i < ui_.shape.centers.size(); ++i) {
             const Point c = ui_.shape.centers[i];

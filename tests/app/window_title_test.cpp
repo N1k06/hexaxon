@@ -2,6 +2,11 @@
 
 #include <doctest/doctest.h>
 
-TEST_CASE("the window title is the application name") {
-    CHECK(hexaxon::windowTitle() == "Hexaxon");
+using hexaxon::windowTitle;
+
+TEST_CASE("the window title shows the file and whether it is modified") {
+    CHECK(windowTitle("", false) == "Hexaxon");
+    CHECK(windowTitle("", true) == "senza nome • — Hexaxon");
+    CHECK(windowTitle("ring.hxn", false) == "ring.hxn — Hexaxon");
+    CHECK(windowTitle("ring.hxn", true) == "ring.hxn • — Hexaxon");
 }

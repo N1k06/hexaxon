@@ -14,11 +14,10 @@ namespace hexaxon {
 
 inline constexpr double kApothem = 0.35;
 inline constexpr double kLaneOffset = 0.09;   // of the two curves between the same neurons
+inline constexpr double kBridgeHalfWidth = 0.173;
 inline constexpr double kArrowLength = 0.15;  // room left for the arrow or the bar
 
-// Sides are numbered clockwise on screen from east: E, SE, SW, W, NW, NE.
-// Side k faces the neighbour at kNeighbours[k].
-
+// Side k of a neuron faces the neighbour at kNeighbours[k].
 Point sideNormal(int side);
 
 // Side of `from` closest to the direction of `to`. When two are equally close,
@@ -59,5 +58,18 @@ struct CircuitShape {
 };
 
 CircuitShape shapeOf(const Circuit& circuit);
+
+// What lies under a point.
+struct Hit {
+    enum class Kind { Nothing, Body, Border, Synapse };
+
+    Kind kind = Kind::Nothing;
+    std::size_t index = 0;  // in circuit.neurons or circuit.synapses
+
+    bool onNeuron() const { return kind == Kind::Body || kind == Kind::Border; }
+};
+
+// Neurons come before synapses. `tolerance` is the reach around a curve.
+Hit hitTest(const CircuitShape& shape, Point point, double tolerance);
 
 }  // namespace hexaxon

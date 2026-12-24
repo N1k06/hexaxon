@@ -126,3 +126,23 @@ TEST_CASE("neighbours with a synapse are contacts") {
     }
     CHECK(shape.firstSynapse.back() == shape.synapses.size());
 }
+
+TEST_CASE("what lies under a point") {
+    Circuit c;
+    c.neurons = {{.id = 1}, {.id = 2, .position = {1, 0}}, {.id = 3, .position = {5, 0}}};
+    c.synapses = {{1, 2}, {2, 3}, {3, 3}};
+    const CircuitShape shape = shapeOf(c);
+    const auto hit = [&](double x, double y) { return hitTest(shape, {x, y}, 0.08); };
+    CHECK(hit(0.1, 0.1).kind == Hit::Kind::Body);
+    CHECK(hit(0.3, 0).kind == Hit::Kind::Border);
+    CHECK(hit(1.1, 0).index == 1);
+    CHECK(hit(0.5, 0.15).kind == Hit::Kind::Synapse);  // the whole bridge
+    CHECK(hit(0.5, 0.15).index == 0);
+    CHECK(hit(0.5, 0.3).kind == Hit::Kind::Nothing);
+    CHECK(hit(3, 0.05).index == 1);
+    CHECK(hit(3, 0.05).kind == Hit::Kind::Synapse);
+    CHECK(hit(3, 0.12).kind == Hit::Kind::Nothing);
+    CHECK(hit(4.58, 0).kind == Hit::Kind::Synapse);  // the arrow
+    const Point loop = pointOn(shape.synapses[2].path, 0.5);
+    CHECK(hit(loop.x, loop.y).index == 2);
+}

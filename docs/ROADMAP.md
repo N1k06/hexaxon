@@ -49,15 +49,15 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 ## Fase 3: Disegnare
 
-- [ ] Creare, spostare ed eliminare neuroni e sinapsi
-- [ ] Collegamento automatico dei confinanti, con anteprima e Ctrl per evitarlo
-- [ ] Inversione delle sinapsi con `R`
-- [ ] Selezione singola, multipla e a rettangolo
-- [ ] Ispettore, anche su più elementi
-- [ ] Annulla e ripeti su ogni modifica
-- [ ] Nuovo, apri, salva, salva con nome; avviso se ci sono modifiche non salvate
-- [ ] Impulso manuale con `S`
-- [ ] Modifica durante la simulazione secondo la regola di `SPEC.md`
+- [x] Creare, spostare ed eliminare neuroni e sinapsi
+- [x] Collegamento automatico dei confinanti, con anteprima e Ctrl per evitarlo
+- [x] Inversione delle sinapsi con `R`
+- [x] Selezione singola, multipla e a rettangolo
+- [x] Ispettore, anche su più elementi
+- [x] Annulla e ripeti su ogni modifica
+- [x] Nuovo, apri, salva, salva con nome; avviso se ci sono modifiche non salvate
+- [x] Impulso manuale con `S`
+- [x] Modifica durante la simulazione secondo la regola di `SPEC.md`
 
 **Prova:** ricostruire da zero `generator` senza guardare il file, salvarlo, riaprirlo, farlo girare. Poi ricostruire `ring` posando i neuroni uno accanto all'altro e correggendo solo i versi e i segni sbagliati.
 

@@ -32,7 +32,7 @@ void drawMessage(const AppState& state, const View& view, ImDrawList& drawList) 
     drawList.AddText({view.min.x + 16, view.min.y + 8}, color::kText, state.message.c_str());
 }
 
-void handleMouse(const View& view, ActionQueue& actions) {
+void moveCamera(const View& view, ActionQueue& actions) {
     const ImGuiIO& io = ImGui::GetIO();
     const bool panning = ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) ||
                          (ImGui::IsKeyDown(ImGuiKey_Space) &&
@@ -60,12 +60,14 @@ void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::InvisibleButton("canvas", size,
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
     if (needsFit(state, {size.x, size.y})) actions.push_back(FitCamera{{size.x, size.y}});
-    handleMouse(view, actions);
+    moveCamera(view, actions);
+    handleGestures(state, ui, view, actions);
 
     ImDrawList& drawList = *ImGui::GetWindowDrawList();
     drawList.PushClipRect(view.min, view.max, true);
     drawGrid(view, drawList);
     drawCircuit(state, ui, view, drawList);
+    drawGesture(state, ui, view, drawList);
     drawMessage(state, view, drawList);
     drawList.PopClipRect();
 }

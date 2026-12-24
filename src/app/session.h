@@ -13,6 +13,7 @@ public:
     explicit Session(Network network);
 
     void step();
+    void pulse(std::int32_t neuron) { simulator_.pulse(neuron); }
 
     const Simulator& simulator() const { return simulator_; }
     std::int64_t lastStep() const { return simulator_.time() - 1; }  // -1 before t = 0

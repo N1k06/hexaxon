@@ -1,0 +1,54 @@
+#pragma once
+
+// Changes to a circuit, as pure functions. The result may be invalid: whoever
+// applies it checks findError. The canvas uses them for its previews, so what
+// is shown is what will happen.
+
+#include <compare>
+#include <cstdint>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/circuit.h"
+
+namespace hexaxon {
+
+struct SynapseEnds {
+    std::int32_t from = 0;
+    std::int32_t to = 0;
+
+    auto operator<=>(const SynapseEnds&) const = default;
+};
+
+struct Selection {
+    std::set<std::int32_t> neurons;  // ids
+    std::set<SynapseEnds> synapses;
+
+    bool empty() const { return neurons.empty() && synapses.empty(); }
+    bool operator==(const Selection&) const = default;
+};
+
+// Synapses born from a gesture: between neurons that have become neighbours
+// and have none. Direction as in contactFlows, weight 1 and delay 1.
+std::vector<Synapse> newContacts(const Circuit& before, const Circuit& after);
+
+// New synapses are appended after the existing ones.
+Circuit withNeuron(const Circuit& circuit, std::int32_t id, Hex position, bool connect);
+Circuit withMove(const Circuit& circuit, const Selection& selection, Hex offset, bool connect);
+// Without the selected elements and the synapses of the selected neurons.
+Circuit without(const Circuit& circuit, const Selection& selection);
+Circuit withReversed(const Circuit& circuit, const Selection& selection);
+
+// What is left of the selection in another circuit.
+Selection restricted(const Selection& selection, const Circuit& circuit);
+
+// Text typed in the inspector.
+std::optional<std::int32_t> parseInteger(std::string_view text);
+// Times separated by commas or spaces; sorted, without repetitions.
+std::optional<std::vector<std::int32_t>> parseTimes(std::string_view text);
+std::string formatTimes(const std::vector<std::int32_t>& times);
+
+}  // namespace hexaxon

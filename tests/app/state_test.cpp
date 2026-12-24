@@ -22,8 +22,9 @@ AppState opened(const char* file) {
 TEST_CASE("opening a file replaces the circuit and starts before t = 0") {
     AppState state = opened("examples/ring.hxn");
     CHECK(state.circuit.neurons.size() == 9);
-    CHECK(state.fileName == "ring.hxn");
+    CHECK(state.path.filename() == "ring.hxn");
     CHECK(state.revision == 1);
+    CHECK_FALSE(state.modified);
     CHECK_FALSE(state.running);
     CHECK(state.session.lastStep() == -1);
 
@@ -42,7 +43,7 @@ TEST_CASE("a file that cannot be opened leaves everything as it was") {
     update(state, OpenFile{kRoot / "examples/missing.hxn"});
     CHECK(state.message.starts_with("missing.hxn: impossibile leggere"));
     CHECK(state.circuit == before);
-    CHECK(state.fileName == "ring.hxn");
+    CHECK(state.path.filename() == "ring.hxn");
     CHECK(state.revision == 1);
     CHECK(state.session.lastStep() == 0);
 
@@ -105,7 +106,7 @@ TEST_CASE("a long pause between frames does not freeze the program") {
     update(state, Run{});
     tick(state, 1e7);  // 10^10 steps due
     CHECK(state.pendingSteps < 1);
-    CHECK(state.session.lastStep() < 1'000'000'000);
+    CHECK(state.session.lastStep() < 500);  // half a second at most
 }
 
 TEST_CASE("the session remembers the spikes still travelling") {

@@ -5,6 +5,9 @@ set(GLFW_BUILD_DOCS OFF CACHE INTERNAL "")
 set(GLFW_BUILD_TESTS OFF CACHE INTERNAL "")
 set(GLFW_BUILD_EXAMPLES OFF CACHE INTERNAL "")
 set(GLFW_INSTALL OFF CACHE INTERNAL "")
+set(NFD_PORTAL ON CACHE INTERNAL "")
+set(NFD_BUILD_TESTS OFF CACHE INTERNAL "")
+set(NFD_INSTALL OFF CACHE INTERNAL "")
 set(DOCTEST_WITH_TESTS OFF CACHE INTERNAL "")
 set(DOCTEST_NO_INSTALL ON CACHE INTERNAL "")
 
@@ -20,7 +23,10 @@ FetchContent_Declare(nlohmann_json
 FetchContent_Declare(doctest
   GIT_REPOSITORY https://github.com/doctest/doctest.git
   GIT_TAG v2.5.3 GIT_SHALLOW TRUE SYSTEM)
-FetchContent_MakeAvailable(glfw imgui nlohmann_json doctest)
+FetchContent_Declare(nfd
+  GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+  GIT_TAG v1.4.1 GIT_SHALLOW TRUE SYSTEM)
+FetchContent_MakeAvailable(glfw imgui nlohmann_json doctest nfd)
 
 find_package(OpenGL REQUIRED)
 
@@ -30,8 +36,10 @@ add_library(imgui STATIC
   ${imgui_SOURCE_DIR}/imgui.cpp
   ${imgui_SOURCE_DIR}/imgui_draw.cpp
   ${imgui_SOURCE_DIR}/imgui_tables.cpp
-  ${imgui_SOURCE_DIR}/imgui_widgets.cpp)
-target_include_directories(imgui SYSTEM PUBLIC ${imgui_SOURCE_DIR})
+  ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+  ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp)
+target_include_directories(imgui SYSTEM PUBLIC
+  ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/misc/cpp)
 # A large circuit needs more than 65536 vertices in one draw list.
 target_compile_definitions(imgui PUBLIC "ImDrawIdx=unsigned int")
 

@@ -4,6 +4,7 @@
 
 namespace hexaxon {
 
-std::string windowTitle();
+// An empty file name means that the circuit has never been saved.
+std::string windowTitle(const std::string& fileName, bool modified);
 
 }  // namespace hexaxon

@@ -22,6 +22,8 @@ inline constexpr ImU32 kOutline = IM_COL32(0x8a, 0x92, 0xa3, 0xff);
 inline constexpr ImU32 kLevel = IM_COL32(0x7b, 0x6b, 0x3a, 0xff);
 inline constexpr ImU32 kSpike = IM_COL32(0xff, 0xd2, 0x3f, 0xff);
 inline constexpr ImU32 kDarkText = IM_COL32(0x14, 0x17, 0x1f, 0xff);
+inline constexpr ImU32 kSelected = IM_COL32(0xff, 0xff, 0xff, 0xff);
+inline constexpr ImU32 kInvalid = IM_COL32(0xe0, 0x4f, 0x4f, 0xff);
 inline constexpr ImU32 kExcites = IM_COL32(0x4d, 0xa3, 0xff, 0xff);
 inline constexpr ImU32 kInhibits = IM_COL32(0xff, 0x7a, 0x33, 0xff);
 }  // namespace color
@@ -33,6 +35,13 @@ inline constexpr float kToolbarHeight = 48;
 // Panels are drawn at the current ImGui cursor of a window that never moves.
 void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions);
 void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions);
+void drawInspector(const AppState& state, UiState& ui, ActionQueue& actions);
+
+struct View;
+// Reads the mouse over the canvas, which must be the last ImGui item.
+void handleGestures(const AppState& state, UiState& ui, const View& view, ActionQueue& actions);
+// What the gesture in progress would do.
+void drawGesture(const AppState& state, UiState& ui, const View& view, ImDrawList& drawList);
 
 // Canvas area on screen, with the camera that looks at it.
 struct View {

@@ -35,6 +35,28 @@ Curve connect(Point from, int out, Point to, int in, double lane, double gap, do
     return {p0, plus(p0, n0, reach), plus(p3, n1, reach), p3};
 }
 
+double distanceToSegment(Point a, Point b, Point p) {
+    const Point d{b.x - a.x, b.y - a.y};
+    const double length2 = d.x * d.x + d.y * d.y;
+    const double t =
+        length2 > 0 ? std::clamp(((p.x - a.x) * d.x + (p.y - a.y) * d.y) / length2, 0.0, 1.0) : 0;
+    return distance(plus(a, d, t), p);
+}
+
+double distanceToCurve(const SynapseShape& shape, Point p) {
+    constexpr int kSegments = 24;
+    // The arrow continues the path of curves and loops.
+    const double arrow = shape.kind == SynapseShape::Kind::Contact ? 0 : kArrowLength;
+    double best = distanceToSegment(shape.path[3], plus(shape.path[3], shape.arrival, arrow), p);
+    Point previous = shape.path[0];
+    for (int i = 1; i <= kSegments; ++i) {
+        const Point next = pointOn(shape.path, static_cast<double>(i) / kSegments);
+        best = std::min(best, distanceToSegment(previous, next, p));
+        previous = next;
+    }
+    return best;
+}
+
 // First of two adjacent free sides, clockwise from the top; the top if there are none.
 int loopSide(unsigned usedSides) {
     for (int k = 0; k < 6; ++k) {
@@ -119,6 +141,43 @@ Point pointAlong(const Curve& curve, double fraction) {
     return plus(points[k - 1], {points[k].x - points[k - 1].x, points[k].y - points[k - 1].y}, part);
 }
 
+Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
+    constexpr double kBodyPart = 0.7;  // of the apothem; the rest is border
+    for (std::size_t i = 0; i < shape.centers.size(); ++i) {
+        const Point c = shape.centers[i];
+        if (distance(c, point) > 2 * kApothem) continue;
+        double reach = 0;
+        for (int side = 0; side < 6; ++side) {
+            const Point n = sideNormal(side);
+            reach = std::max(reach, (point.x - c.x) * n.x + (point.y - c.y) * n.y);
+        }
+        if (reach <= kBodyPart * kApothem) return {Hit::Kind::Body, i};
+        if (reach <= kApothem) return {Hit::Kind::Border, i};
+    }
+
+    Hit best;
+    double bestDistance = INFINITY;
+    for (const SynapseShape& s : shape.synapses) {
+        double reach = tolerance;
+        if (s.kind == SynapseShape::Kind::Contact) {
+            reach = std::max(tolerance, s.twoWay ? kLaneOffset : kBridgeHalfWidth);
+        }
+        const auto [minX, maxX] = std::minmax({s.path[0].x, s.path[1].x, s.path[2].x, s.path[3].x});
+        const auto [minY, maxY] = std::minmax({s.path[0].y, s.path[1].y, s.path[2].y, s.path[3].y});
+        const double margin = reach + kArrowLength;
+        if (point.x < minX - margin || point.x > maxX + margin || point.y < minY - margin ||
+            point.y > maxY + margin) {
+            continue;
+        }
+        const double d = distanceToCurve(s, point);
+        if (d <= reach && d < bestDistance) {
+            best = {Hit::Kind::Synapse, s.synapse};
+            bestDistance = d;
+        }
+    }
+    return best;
+}
+
 CircuitShape shapeOf(const Circuit& circuit) {
     CircuitShape shape;
     std::unordered_map<std::int32_t, std::int32_t> indexOf;
@@ -135,8 +194,8 @@ CircuitShape shapeOf(const Circuit& circuit) {
     for (std::size_t i = 0; i < circuit.neurons.size(); ++i) {
         const Hex p = circuit.neurons[i].position;
         for (std::size_t side = 0; side < 6; ++side) {
-            const Hex n = kNeighbours[side];
-            if (occupied.contains(key(p.q + n.q, p.r + n.r))) usedSides[i] |= 1u << side;
+            const Hex n = p + kNeighbours[side];
+            if (occupied.contains(key(n.q, n.r))) usedSides[i] |= 1u << side;
         }
     }
 
@@ -166,8 +225,7 @@ CircuitShape shapeOf(const Circuit& circuit) {
         usedSides[from] |= 1u << out;
         usedSides[to] |= 1u << in;
 
-        const Hex step = kNeighbours[static_cast<std::size_t>(out)];
-        const bool adjacent = Hex{a.q + step.q, a.r + step.r} == b;
+        const bool adjacent = a + kNeighbours[static_cast<std::size_t>(out)] == b;
         s.kind = adjacent ? SynapseShape::Kind::Contact : SynapseShape::Kind::Curve;
         s.twoWay = pairs.contains(key(synapse.to, synapse.from));
         s.path = connect(shape.centers[from], out, shape.centers[to], in, s.twoWay ? kLaneOffset : 0,

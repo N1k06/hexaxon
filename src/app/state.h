@@ -3,11 +3,14 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
 
 #include "app/camera.h"
+#include "app/edit.h"
+#include "app/history.h"
 #include "app/session.h"
 #include "core/circuit.h"
 
@@ -16,11 +19,26 @@ namespace hexaxon {
 inline constexpr int kMaximumSpeed = 0;  // as many steps as fit in a frame
 inline constexpr std::array kSpeeds = {1, 2, 5, 10, 20, 50, 100, 1000, kMaximumSpeed};
 
+// Commands that would lose unsaved changes.
+enum class Leaving { New, Open, Quit };
+
+enum class FileDialog { Open, Save };
+
 struct AppState {
     Circuit circuit;
     std::uint64_t revision = 0;  // changes whenever the circuit does
-    std::string fileName;
-    std::string message;  // last error, in Italian; empty if none
+    Selection selection;
+    History history;
+    std::int32_t nextId = 1;  // ids are never reused
+
+    std::filesystem::path path;  // empty if the circuit has never been saved
+    Circuit saved;               // as it is in the file
+    bool modified = false;       // circuit != saved
+    std::string message;         // last error, in Italian; empty if none
+
+    std::optional<Leaving> leaving;    // waiting for "save the changes?"
+    std::optional<FileDialog> dialog;  // main opens it and answers with an action
+    bool quit = false;
 
     Session session{compile(Circuit{})};
     bool running = false;
@@ -28,23 +46,67 @@ struct AppState {
     double pendingSteps = 0;  // part of the next step already elapsed, in [0, 1)
 
     Camera camera;
-    bool autoFit = true;  // until the user moves the camera
+    bool autoFit = true;  // until the user moves the camera or edits the circuit
     Point fittedSize;     // canvas size the camera was last fitted to
 };
 
 // What the user wants.
-struct OpenFile { std::filesystem::path path; };
+
+// Files. New, open and quit ask first when there are unsaved changes.
+struct Leave { Leaving how; };
+struct DiscardChanges {};  // answers to the question; the third is Save
+struct StayHere {};
+struct Save {};
+struct SaveAs {};
+struct OpenFile { std::filesystem::path path; };  // answers to a file dialog
+struct SaveFile { std::filesystem::path path; };
+struct CloseDialog { std::string error; };  // empty if cancelled by the user
+
+// Editing. `connect` creates the contacts with the new neighbours.
+struct AddNeuron { Hex position; bool connect; };
+struct AddSynapse { std::int32_t from; std::int32_t to; std::int32_t weight; };
+struct MoveSelection { Hex offset; bool connect; };
+struct DeleteSelection {};
+struct ReverseSelection {};
+struct Undo {};
+struct Redo {};
+
+// Fields of all the selected neurons or synapses.
+struct SetLabel { std::string label; };
+struct SetThreshold { std::int32_t value; };
+struct SetRefractory { std::int32_t value; };
+struct SetLeak { std::int32_t value; };
+struct SetStimulus { std::vector<std::int32_t> times; };
+struct SetWeight { std::int32_t value; };
+struct SetDelay { std::int32_t value; };
+struct RejectInput { std::string message; };  // the text typed in a field has no meaning
+
+// Selection. `extend` keeps the rest and toggles the element.
+struct SelectNeuron { std::int32_t id; bool extend; };
+struct SelectSynapse { SynapseEnds ends; bool extend; };
+struct SelectArea { Point min; Point max; bool extend; };  // neurons with the center inside
+struct ClearSelection {};
+
+// Simulation.
 struct Run {};
 struct Pause {};
 struct StepOnce {};
 struct Reset {};
 struct SetSpeed { int stepsPerSecond; };
+struct PulseSelection {};
+
+// Camera.
 struct PanCamera { Point pixels; };
 struct ZoomCamera { double factor; Point cursor; };
-struct FitCamera { Point canvasSize; };
+struct ShowAll {};
+struct FitCamera { Point canvasSize; };  // from the canvas, see needsFit
 
-using Action = std::variant<OpenFile, Run, Pause, StepOnce, Reset, SetSpeed, PanCamera, ZoomCamera,
-                            FitCamera>;
+using Action = std::variant<Leave, DiscardChanges, StayHere, Save, SaveAs, OpenFile, SaveFile,
+                            CloseDialog, AddNeuron, AddSynapse, MoveSelection, DeleteSelection,
+                            ReverseSelection, Undo, Redo, SetLabel, SetThreshold, SetRefractory,
+                            SetLeak, SetStimulus, SetWeight, SetDelay, RejectInput, SelectNeuron,
+                            SelectSynapse, SelectArea, ClearSelection, Run, Pause, StepOnce, Reset,
+                            SetSpeed, PulseSelection, PanCamera, ZoomCamera, ShowAll, FitCamera>;
 using ActionQueue = std::vector<Action>;
 
 // The only function that changes the state on behalf of the user. An invalid

@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
+#include <system_error>
+#include <type_traits>
 #include <utility>
 
 #include "core/hxn.h"
@@ -16,26 +19,259 @@ void pause(AppState& state) {
     state.pendingSteps = 0;
 }
 
-void restart(AppState& state) {
-    pause(state);
-    state.session = Session(compile(state.circuit));
+// Restarts from before t = 0; keeps running if it was.
+void rewind(AppState& state, Network network) {
+    state.pendingSteps = 0;
+    state.session = Session(std::move(network));
 }
 
-void apply(AppState& state, const OpenFile& action) {
-    ReadResult file = readHxn(action.path);
-    const std::string name = action.path.filename().string();
-    if (!file.circuit) {
-        state.message = name + ": " + file.error;
-        return;
-    }
-    state.circuit = std::move(*file.circuit);
+// Puts another version of the circuit in place. The simulation goes on if the
+// change does not touch the computation.
+void replaceCircuit(AppState& state, Circuit circuit) {
+    state.circuit = std::move(circuit);
     ++state.revision;
-    state.fileName = name;
-    state.message.clear();
+    state.modified = state.circuit != state.saved;
+    state.selection = restricted(state.selection, state.circuit);
+    state.autoFit = false;
+    Network network = compile(state.circuit);
+    if (network != state.session.simulator().network()) rewind(state, std::move(network));
+}
+
+// One undoable change. Returns false, with a message, if the result is invalid.
+bool change(AppState& state, Circuit circuit) {
+    if (auto error = findError(circuit)) {
+        state.message = *error;
+        return false;
+    }
+    if (circuit == state.circuit) return true;
+    state.history.record(state.circuit);
+    replaceCircuit(state, std::move(circuit));
+    return true;
+}
+
+// Starts working on another circuit.
+void load(AppState& state, Circuit circuit, std::filesystem::path path) {
+    state.saved = circuit;
+    state.selection = {};
+    state.history = {};
+    state.path = std::move(path);
+    state.nextId = 1;
+    for (const Neuron& neuron : circuit.neurons) {
+        // The largest id leaves no room: AddNeuron reports it.
+        const bool last = neuron.id == std::numeric_limits<std::int32_t>::max();
+        state.nextId = std::max(state.nextId, last ? neuron.id : neuron.id + 1);
+    }
+    replaceCircuit(state, std::move(circuit));
+    pause(state);
+    rewind(state, compile(state.circuit));
     state.autoFit = true;
     state.fittedSize = {};
-    restart(state);
 }
+
+void leave(AppState& state, Leaving how) {
+    state.leaving.reset();
+    switch (how) {
+        case Leaving::New: load(state, {}, {}); break;
+        case Leaving::Open: state.dialog = FileDialog::Open; break;
+        case Leaving::Quit: state.quit = true; break;
+    }
+}
+
+void write(AppState& state, const std::filesystem::path& path) {
+    if (auto error = writeHxn(path, state.circuit)) {
+        state.message = *error;
+        return;
+    }
+    state.path = path;
+    state.saved = state.circuit;
+    state.modified = false;
+    if (state.leaving) leave(state, *state.leaving);
+}
+
+template <typename Set>
+void changeNeurons(AppState& state, Set set) {
+    Circuit circuit = state.circuit;
+    for (Neuron& neuron : circuit.neurons) {
+        if (state.selection.neurons.contains(neuron.id)) set(neuron);
+    }
+    change(state, std::move(circuit));
+}
+
+template <typename Set>
+void changeSynapses(AppState& state, Set set) {
+    Circuit circuit = state.circuit;
+    for (Synapse& synapse : circuit.synapses) {
+        if (state.selection.synapses.contains({synapse.from, synapse.to})) set(synapse);
+    }
+    change(state, std::move(circuit));
+}
+
+template <typename T>
+void select(std::set<T>& selected, const T& element) {
+    if (!selected.erase(element)) selected.insert(element);
+}
+
+// ---------------------------------------------------------------- files
+
+void apply(AppState& state, const Leave& action) {
+    if (state.modified) {
+        state.leaving = action.how;
+    } else {
+        leave(state, action.how);
+    }
+}
+
+void apply(AppState& state, const DiscardChanges&) {
+    if (state.leaving) leave(state, *state.leaving);
+}
+
+void apply(AppState& state, const StayHere&) { state.leaving.reset(); }
+
+void apply(AppState& state, const Save&) {
+    if (state.path.empty()) {
+        state.dialog = FileDialog::Save;
+    } else {
+        write(state, state.path);
+    }
+}
+
+void apply(AppState& state, const SaveAs&) { state.dialog = FileDialog::Save; }
+
+void apply(AppState& state, const OpenFile& action) {
+    state.dialog.reset();
+    ReadResult file = readHxn(action.path);
+    if (!file.circuit) {
+        state.message = action.path.filename().string() + ": " + file.error;
+        return;
+    }
+    load(state, std::move(*file.circuit), action.path);
+}
+
+void apply(AppState& state, const SaveFile& action) {
+    state.dialog.reset();
+    std::filesystem::path path = action.path;
+    if (path.extension().empty()) {
+        path += ".hxn";
+        // The dialog asked about the name without extension, not about this one.
+        std::error_code ignored;
+        if (std::filesystem::exists(path, ignored)) {
+            state.message = path.filename().string() + " esiste già: per sostituirlo sceglilo per intero";
+            return;
+        }
+    }
+    write(state, path);
+}
+
+void apply(AppState& state, const CloseDialog& action) {
+    state.dialog.reset();
+    state.message = action.error;
+}
+
+// ---------------------------------------------------------------- editing
+
+void apply(AppState& state, const AddNeuron& action) {
+    if (state.nextId == std::numeric_limits<std::int32_t>::max()) {
+        state.message = "id esauriti: il circuito contiene già il più grande possibile";
+        return;
+    }
+    const std::int32_t id = state.nextId;
+    if (change(state, withNeuron(state.circuit, id, action.position, action.connect))) {
+        ++state.nextId;
+        state.selection = {{id}, {}};
+    }
+}
+
+void apply(AppState& state, const AddSynapse& action) {
+    Circuit circuit = state.circuit;
+    circuit.synapses.push_back({action.from, action.to, action.weight, 1});
+    if (change(state, std::move(circuit))) state.selection = {{}, {{action.from, action.to}}};
+}
+
+void apply(AppState& state, const MoveSelection& action) {
+    change(state, withMove(state.circuit, state.selection, action.offset, action.connect));
+}
+
+void apply(AppState& state, const DeleteSelection&) {
+    change(state, without(state.circuit, state.selection));
+}
+
+void apply(AppState& state, const ReverseSelection&) {
+    Selection reversed{state.selection.neurons, {}};
+    for (const SynapseEnds& s : state.selection.synapses) reversed.synapses.insert({s.to, s.from});
+    if (change(state, withReversed(state.circuit, state.selection))) {
+        state.selection = std::move(reversed);
+    }
+}
+
+void apply(AppState& state, const Undo&) {
+    if (auto circuit = state.history.undo(state.circuit)) replaceCircuit(state, std::move(*circuit));
+}
+
+void apply(AppState& state, const Redo&) {
+    if (auto circuit = state.history.redo(state.circuit)) replaceCircuit(state, std::move(*circuit));
+}
+
+void apply(AppState& state, const SetLabel& action) {
+    changeNeurons(state, [&](Neuron& n) { n.label = action.label; });
+}
+
+void apply(AppState& state, const SetThreshold& action) {
+    changeNeurons(state, [&](Neuron& n) {
+        n.threshold = action.value;
+        n.leak = std::min(n.leak, std::max(0, action.value - 1));  // P7 of docs/MODEL.md
+    });
+}
+
+void apply(AppState& state, const SetRefractory& action) {
+    changeNeurons(state, [&](Neuron& n) { n.refractory = action.value; });
+}
+
+void apply(AppState& state, const SetLeak& action) {
+    changeNeurons(state, [&](Neuron& n) { n.leak = action.value; });
+}
+
+void apply(AppState& state, const SetStimulus& action) {
+    changeNeurons(state, [&](Neuron& n) { n.stimulus = action.times; });
+}
+
+void apply(AppState& state, const SetWeight& action) {
+    changeSynapses(state, [&](Synapse& s) { s.weight = action.value; });
+}
+
+void apply(AppState& state, const SetDelay& action) {
+    changeSynapses(state, [&](Synapse& s) { s.delay = action.value; });
+}
+
+void apply(AppState& state, const RejectInput& action) { state.message = action.message; }
+
+// ---------------------------------------------------------------- selection
+
+void apply(AppState& state, const SelectNeuron& action) {
+    if (!action.extend) state.selection = {};
+    select(state.selection.neurons, action.id);
+    state.selection = restricted(state.selection, state.circuit);
+}
+
+void apply(AppState& state, const SelectSynapse& action) {
+    if (!action.extend) state.selection = {};
+    select(state.selection.synapses, action.ends);
+    state.selection = restricted(state.selection, state.circuit);
+}
+
+void apply(AppState& state, const SelectArea& action) {
+    if (!action.extend) state.selection = {};
+    for (const Neuron& neuron : state.circuit.neurons) {
+        const Point p = toPlane(neuron.position);
+        if (p.x >= action.min.x && p.x <= action.max.x && p.y >= action.min.y &&
+            p.y <= action.max.y) {
+            state.selection.neurons.insert(neuron.id);
+        }
+    }
+}
+
+void apply(AppState& state, const ClearSelection&) { state.selection = {}; }
+
+// ---------------------------------------------------------------- simulation
 
 void apply(AppState& state, const Run&) { state.running = true; }
 
@@ -46,7 +282,10 @@ void apply(AppState& state, const StepOnce&) {
     state.session.step();
 }
 
-void apply(AppState& state, const Reset&) { restart(state); }
+void apply(AppState& state, const Reset&) {
+    pause(state);
+    rewind(state, compile(state.circuit));
+}
 
 void apply(AppState& state, const SetSpeed& action) {
     if (std::find(kSpeeds.begin(), kSpeeds.end(), action.stepsPerSecond) == kSpeeds.end()) {
@@ -55,6 +294,16 @@ void apply(AppState& state, const SetSpeed& action) {
     }
     state.speed = action.stepsPerSecond;
 }
+
+void apply(AppState& state, const PulseSelection&) {
+    for (std::size_t i = 0; i < state.circuit.neurons.size(); ++i) {
+        if (state.selection.neurons.contains(state.circuit.neurons[i].id)) {
+            state.session.pulse(static_cast<std::int32_t>(i));
+        }
+    }
+}
+
+// ---------------------------------------------------------------- camera
 
 void apply(AppState& state, const PanCamera& action) {
     state.camera = panned(state.camera, action.pixels);
@@ -66,15 +315,30 @@ void apply(AppState& state, const ZoomCamera& action) {
     state.autoFit = false;
 }
 
+void apply(AppState& state, const ShowAll&) {
+    state.autoFit = true;
+    state.fittedSize = {};
+}
+
 void apply(AppState& state, const FitCamera& action) {
     state.camera = fitted(state.circuit, action.canvasSize);
     state.fittedSize = action.canvasSize;
 }
 
+template <typename T>
+constexpr bool kMovesCamera = std::is_same_v<T, PanCamera> || std::is_same_v<T, ZoomCamera> ||
+                              std::is_same_v<T, ShowAll> || std::is_same_v<T, FitCamera>;
+
 }  // namespace
 
 void update(AppState& state, const Action& action) {
-    std::visit([&](const auto& a) { apply(state, a); }, action);
+    std::visit(
+        [&]<typename T>(const T& a) {
+            // An error stays visible until the user does something else.
+            if constexpr (!kMovesCamera<T>) state.message.clear();
+            apply(state, a);
+        },
+        action);
 }
 
 bool needsFit(const AppState& state, Point canvasSize) {
@@ -93,7 +357,8 @@ void tick(AppState& state, double seconds) {
         } while (Clock::now() < deadline);
         return;
     }
-    state.pendingSteps += seconds * state.speed;
+    // After a long stop, as behind a file dialog, do not jump ahead.
+    state.pendingSteps += std::min(seconds, 0.5) * state.speed;
     while (state.pendingSteps >= 1) {
         state.session.step();
         state.pendingSteps -= 1;

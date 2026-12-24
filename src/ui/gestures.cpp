@@ -1,0 +1,253 @@
+#include <algorithm>
+#include <cmath>
+#include <optional>
+
+#include "ui/panels.h"
+
+namespace hexaxon {
+
+namespace {
+
+constexpr float kDragThreshold = 4;   // pixels
+constexpr double kPickDistance = 6;   // pixels around a curve
+
+bool contains(const View& view, ImVec2 p) {
+    return p.x >= view.min.x && p.x < view.max.x && p.y >= view.min.y && p.y < view.max.y;
+}
+
+Point mousePoint(const View& view) {
+    return toPlane(view.camera, view.fromCenter(ImGui::GetIO().MousePos));
+}
+
+const Neuron* neuronAt(const Circuit& circuit, Hex position) {
+    const auto it = std::ranges::find(circuit.neurons, position, &Neuron::position);
+    return it == circuit.neurons.end() ? nullptr : &*it;
+}
+
+// How far the grabbed neurons have moved.
+Hex dragOffset(const Gesture& gesture, Point mouse) {
+    return nearestHex({mouse.x - gesture.start.x, mouse.y - gesture.start.y});
+}
+
+void click(const AppState& state, const Hit& hit, ActionQueue& actions) {
+    const bool extend = ImGui::GetIO().KeyShift;
+    if (hit.onNeuron()) {
+        actions.push_back(SelectNeuron{state.circuit.neurons[hit.index].id, extend});
+    } else if (hit.kind == Hit::Kind::Synapse) {
+        const Synapse& s = state.circuit.synapses[hit.index];
+        actions.push_back(SelectSynapse{{s.from, s.to}, extend});
+    } else if (!extend) {
+        actions.push_back(ClearSelection{});
+    }
+}
+
+void startDrag(const AppState& state, Gesture& gesture, ActionQueue& actions) {
+    switch (gesture.hit.kind) {
+        case Hit::Kind::Body: {
+            const std::int32_t id = state.circuit.neurons[gesture.hit.index].id;
+            if (!state.selection.neurons.contains(id)) actions.push_back(SelectNeuron{id, false});
+            gesture.kind = Gesture::Kind::Move;
+            break;
+        }
+        case Hit::Kind::Border: gesture.kind = Gesture::Kind::Connect; break;
+        case Hit::Kind::Nothing: gesture.kind = Gesture::Kind::Area; break;
+        case Hit::Kind::Synapse: gesture.kind = Gesture::Kind::Ignored; break;
+    }
+}
+
+void release(const AppState& state, const Gesture& gesture, const Hit& under, Point mouse,
+             ActionQueue& actions) {
+    const ImGuiIO& io = ImGui::GetIO();
+    switch (gesture.kind) {
+        case Gesture::Kind::Press: click(state, gesture.hit, actions); break;
+        case Gesture::Kind::Move:
+            if (const Hex offset = dragOffset(gesture, mouse); offset != Hex{}) {
+                actions.push_back(MoveSelection{offset, !io.KeyCtrl});
+            }
+            break;
+        case Gesture::Kind::Connect:
+            if (under.onNeuron() && (under.index != gesture.hit.index || gesture.leftHome)) {
+                actions.push_back(AddSynapse{state.circuit.neurons[gesture.hit.index].id,
+                                             state.circuit.neurons[under.index].id,
+                                             io.KeyAlt ? -1 : 1});
+            }
+            break;
+        case Gesture::Kind::Area:
+            actions.push_back(SelectArea{{std::min(gesture.start.x, mouse.x), std::min(gesture.start.y, mouse.y)},
+                                         {std::max(gesture.start.x, mouse.x), std::max(gesture.start.y, mouse.y)},
+                                         io.KeyShift});
+            break;
+        case Gesture::Kind::Create: actions.push_back(AddNeuron{nearestHex(mouse), !io.KeyCtrl}); break;
+        case Gesture::Kind::None:
+        case Gesture::Kind::Ignored: break;
+    }
+}
+
+void dashedLine(ImDrawList& drawList, ImVec2 a, ImVec2 b, ImU32 color, float thickness) {
+    constexpr int kDashes = 5;
+    for (int i = 0; i < kDashes; ++i) {
+        const auto at = [&](float t) { return ImVec2{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}; };
+        drawList.AddLine(at((i + 0.15f) / kDashes), at((i + 0.75f) / kDashes), color, thickness);
+    }
+}
+
+void drawFutureContact(const View& view, ImDrawList& drawList, Hex from, Hex to) {
+    const Point a = toPlane(from);
+    const Point b = toPlane(to);
+    const Point d{b.x - a.x, b.y - a.y};
+    const auto at = [&](double along, double right) {
+        return view.toScreen({a.x + d.x * along - d.y * right, a.y + d.y * along + d.x * right});
+    };
+    const double w = kBridgeHalfWidth;
+    const double end = 1 - kApothem;
+    drawList.AddQuadFilled(at(kApothem, -w), at(end, -w), at(end, w), at(kApothem, w),
+                           withAlpha(color::kExcites, 0.3));
+    dashedLine(drawList, at(kApothem, -w), at(end, -w), color::kExcites, 1.5f);
+    dashedLine(drawList, at(kApothem, w), at(end, w), color::kExcites, 1.5f);
+    // A small arrow tells the direction.
+    drawList.AddTriangleFilled(at(0.4, -0.06), at(0.6, 0), at(0.4, 0.06), color::kExcites);
+}
+
+void drawGhost(const View& view, ImDrawList& drawList, Hex position, ImU32 color) {
+    ImVec2 corners[6];
+    const auto points = hexagon(toPlane(position), kApothem);
+    for (std::size_t i = 0; i < points.size(); ++i) corners[i] = view.toScreen(points[i]);
+    drawList.AddConvexPolyFilled(corners, 6, withAlpha(color::kNeuron, 0.7));
+    for (const ImVec2 corner : corners) drawList.PathLineTo(corner);
+    drawList.PathStroke(color, 2.5f, ImDrawFlags_Closed);
+}
+
+// Uses the same functions as update, so it shows exactly what will happen.
+const UiState::Preview& previewOf(const AppState& state, UiState& ui, Hex target, bool connect) {
+    const Gesture::Kind kind = ui.gesture.kind;
+    const bool fresh = ui.preview && ui.preview->revision == state.revision &&
+                       ui.preview->kind == kind && ui.preview->moving == state.selection &&
+                       ui.preview->target == target && ui.preview->connect == connect;
+    if (!fresh) {
+        UiState::Preview p{state.revision, kind, state.selection, target, connect, {}, false};
+        p.circuit = kind == Gesture::Kind::Create
+                        ? withNeuron(state.circuit, state.nextId, target, connect)
+                        : withMove(state.circuit, state.selection, target, connect);
+        p.valid = !findError(p.circuit);
+        ui.preview = std::move(p);
+    }
+    return *ui.preview;
+}
+
+void drawPreview(const AppState& state, const UiState::Preview& preview, const View& view,
+                 ImDrawList& drawList) {
+    const auto& neurons = preview.circuit.neurons;
+    const auto positionOf = [&](std::int32_t id) {
+        return std::ranges::find(neurons, id, &Neuron::id)->position;
+    };
+    if (preview.valid) {
+        // New synapses come after the existing ones.
+        for (std::size_t k = state.circuit.synapses.size(); k < preview.circuit.synapses.size(); ++k) {
+            const Synapse& s = preview.circuit.synapses[k];
+            drawFutureContact(view, drawList, positionOf(s.from), positionOf(s.to));
+        }
+    }
+    const ImU32 color = preview.valid ? color::kSelected : color::kInvalid;
+    for (std::size_t i = 0; i < neurons.size(); ++i) {
+        const bool added = i >= state.circuit.neurons.size();
+        if (added || neurons[i].position != state.circuit.neurons[i].position) {
+            drawGhost(view, drawList, neurons[i].position, color);
+        }
+    }
+}
+
+void drawFutureSynapse(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList) {
+    const ImU32 color = ImGui::GetIO().KeyAlt ? color::kInhibits : color::kExcites;
+    const Point mouse = mousePoint(view);
+    const Hit under = hitTest(ui.shape, mouse, 0);
+    const Point source = ui.shape.centers[ui.gesture.hit.index];
+    const double length = std::hypot(mouse.x - source.x, mouse.y - source.y);
+    if (length > kApothem) {
+        const Point d{(mouse.x - source.x) / length, (mouse.y - source.y) / length};
+        drawList.AddLine(view.toScreen({source.x + d.x * kApothem, source.y + d.y * kApothem}),
+                         view.toScreen(mouse), color, 2.5f);
+        drawList.AddCircleFilled(view.toScreen(mouse), 5, color);
+    }
+    if (under.onNeuron() && (under.index != ui.gesture.hit.index || ui.gesture.leftHome)) {
+        for (const Point p : hexagon(toPlane(state.circuit.neurons[under.index].position), kApothem)) {
+            drawList.PathLineTo(view.toScreen(p));
+        }
+        drawList.PathStroke(color, 3.5f, ImDrawFlags_Closed);
+    }
+}
+
+}  // namespace
+
+void handleGestures(const AppState& state, UiState& ui, const View& view, ActionQueue& actions) {
+    Gesture& gesture = ui.gesture;
+    const Point mouse = mousePoint(view);
+    const auto under = [&] { return hitTest(ui.shape, mouse, kPickDistance / view.camera.scale); };
+
+    if (gesture.kind == Gesture::Kind::None) {
+        if (!ImGui::IsItemHovered() || !ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
+            ImGui::IsKeyDown(ImGuiKey_Space)) {
+            return;
+        }
+        gesture = {Gesture::Kind::Press, under(), mouse, false};
+        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) &&
+            !neuronAt(state.circuit, nearestHex(mouse))) {
+            gesture.kind = Gesture::Kind::Create;
+        }
+        return;
+    }
+
+    // The circuit cannot change under a gesture, except by keyboard.
+    if (gesture.hit.onNeuron() && gesture.hit.index >= state.circuit.neurons.size()) {
+        gesture = {};
+        return;
+    }
+    if (gesture.hit.kind == Hit::Kind::Synapse && gesture.hit.index >= state.circuit.synapses.size()) {
+        gesture = {};
+        return;
+    }
+
+    if (gesture.kind == Gesture::Kind::Press &&
+        ImGui::IsMouseDragging(ImGuiMouseButton_Left, kDragThreshold)) {
+        startDrag(state, gesture, actions);
+    }
+    if (gesture.kind == Gesture::Kind::Connect && !gesture.leftHome) {
+        const Hit hit = under();
+        gesture.leftHome = !hit.onNeuron() || hit.index != gesture.hit.index;
+    }
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        // Releasing outside the canvas cancels, except for a rectangle.
+        if (contains(view, ImGui::GetIO().MousePos) || gesture.kind == Gesture::Kind::Area) {
+            release(state, gesture, under(), mouse, actions);
+        }
+        gesture = {};
+        ui.preview.reset();
+    }
+}
+
+void drawGesture(const AppState& state, UiState& ui, const View& view, ImDrawList& drawList) {
+    const Point mouse = mousePoint(view);
+    const bool connect = !ImGui::GetIO().KeyCtrl;
+    switch (ui.gesture.kind) {
+        case Gesture::Kind::Move:
+            if (const Hex offset = dragOffset(ui.gesture, mouse); offset != Hex{}) {
+                drawPreview(state, previewOf(state, ui, offset, connect), view, drawList);
+            }
+            break;
+        case Gesture::Kind::Create:
+            drawPreview(state, previewOf(state, ui, nearestHex(mouse), connect), view, drawList);
+            break;
+        case Gesture::Kind::Connect: drawFutureSynapse(state, ui, view, drawList); break;
+        case Gesture::Kind::Area: {
+            const ImVec2 a = view.toScreen(ui.gesture.start);
+            const ImVec2 b = ImGui::GetIO().MousePos;
+            const ImVec2 min{std::min(a.x, b.x), std::min(a.y, b.y)};
+            const ImVec2 max{std::max(a.x, b.x), std::max(a.y, b.y)};
+            drawList.AddRectFilled(min, max, withAlpha(color::kExcites, 0.12));
+            drawList.AddRect(min, max, withAlpha(color::kExcites, 0.8));
+            break;
+        }
+        default: break;
+    }
+}
+
+}  // namespace hexaxon

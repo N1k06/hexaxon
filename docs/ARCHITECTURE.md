@@ -81,3 +81,5 @@ Una riga ciascuna, si aggiunge in fondo. Per cambiarne una se ne scrive una nuov
 | 7 | Verso dei contatti dato dalla posizione | non dipende dall'ordine di disegno, e i moduli accostati si collegano da sinistra a destra |
 | 8 | Font DejaVu Sans, normale e grassetto, in `assets/fonts/` e incorporato nell'eseguibile | quello integrato in ImGui non ha −, → e le lettere greche |
 | 9 | La geometria del canvas si calcola una volta per ogni revisione del circuito e si conserva in `UiState` | ricalcolarla a ogni frame costa troppo con 100.000 sinapsi; dipende solo dal circuito, quindi non può divergere |
+| 10 | Le finestre Apri e Salva passano dal portale di sistema (`NFD_PORTAL`) | l'app dipende solo da D-Bus invece che da GTK |
+| 11 | `app` chiede una finestra di file con un campo dello stato, `main` la apre e risponde con un'azione | `app` resta senza dipendenze di sistema e l'avviso sulle modifiche non salvate si prova senza finestra |
