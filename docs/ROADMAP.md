@@ -100,8 +100,8 @@ Firefox e Chromium recenti, solo su computer: niente telefoni e gesti touch. La 
 
 ## Fase 7: Pubblicazione
 
-- [ ] Creare il repository su GitHub
-- [ ] Pubblicare la versione web su GitHub Pages
+- [x] Creare il repository su GitHub: <https://github.com/N1k06/hexaxon>
+- [x] Pubblicare la versione web su GitHub Pages: <https://n1k06.github.io/hexaxon/>
 
 Codice e sito pubblici, licenza MIT. Il sito si aggiorna da solo a ogni push su `master`, se i test passano.
 
