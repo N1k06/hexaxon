@@ -25,3 +25,13 @@ target_link_libraries(core PRIVATE hexaxon_warnings nlohmann_json::nlohmann_json
 add_library(app STATIC src/app/window_title.cpp)
 target_include_directories(app PUBLIC src)
 target_link_libraries(app PUBLIC core PRIVATE hexaxon_warnings)
+
+add_library(ui STATIC src/ui/canvas.cpp)
+target_include_directories(ui PUBLIC src)
+target_link_libraries(ui PUBLIC app core imgui PRIVATE hexaxon_warnings)
+
+add_executable(hexaxon src/main.cpp)
+target_link_libraries(hexaxon PRIVATE ui app imgui_glfw_opengl3 hexaxon_warnings)
+if(HEXAXON_SANITIZE)
+  target_sources(hexaxon PRIVATE src/lsan_suppressions.cpp)
+endif()
