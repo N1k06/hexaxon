@@ -14,16 +14,27 @@ Simulator::Simulator(Network network) : network_(std::move(network)) {
     arriving_.assign(slots_ * network_.size(), 0);
 }
 
+void Simulator::pulse(std::int32_t neuron) {
+    pulses_.push_back(neuron);
+}
+
 void Simulator::step() {
     const std::size_t count = network_.size();
     const std::size_t slot = static_cast<std::size_t>(time_) % slots_;
     std::int64_t* input = arriving_.data() + slot * count;
 
-    const auto& pulses = network_.stimulus;
-    for (; nextPulse_ < pulses.size() && pulses[nextPulse_].time == time_; ++nextPulse_) {
-        const auto i = static_cast<std::size_t>(pulses[nextPulse_].neuron);
+    const auto& stimulus = network_.stimulus;
+    for (; nextPulse_ < stimulus.size() && stimulus[nextPulse_].time == time_; ++nextPulse_) {
+        pulses_.push_back(stimulus[nextPulse_].neuron);
+    }
+    // The stimulus is a set of times: at most one impulse per neuron and step.
+    std::sort(pulses_.begin(), pulses_.end());
+    pulses_.erase(std::unique(pulses_.begin(), pulses_.end()), pulses_.end());
+    for (const std::int32_t neuron : pulses_) {
+        const auto i = static_cast<std::size_t>(neuron);
         input[i] += network_.threshold[i];
     }
+    pulses_.clear();
 
     spikes_.clear();
     for (std::size_t i = 0; i < count; ++i) {

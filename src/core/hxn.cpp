@@ -235,10 +235,30 @@ std::string formatHxn(const Circuit& circuit) {
 }
 
 std::optional<std::string> writeHxn(const std::filesystem::path& path, const Circuit& circuit) {
-    std::ofstream file(path, std::ios::binary);
+    // Write a new file and swap it in, so that a failure never damages the old one.
+    const std::string message = "impossibile scrivere " + path.string();
+    std::error_code error;
+    const bool replaces = std::filesystem::exists(path, error);
+    if (error || std::filesystem::is_directory(path, error)) return message;
+    error.clear();  // is_directory also reports a missing file
+    const auto target = replaces ? std::filesystem::canonical(path, error) : path;
+    if (error) return message;
+    auto temporary = target;
+    temporary += ".tmp";
+
+    std::ofstream file(temporary, std::ios::binary);
     file << formatHxn(circuit);
     file.close();
-    if (!file) return "impossibile scrivere " + path.string();
+    if (file && replaces) {
+        std::filesystem::permissions(temporary, std::filesystem::status(target, error).permissions(),
+                                     error);
+    }
+    if (file && !error) std::filesystem::rename(temporary, target, error);
+    if (!file || error) {
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+        return message;
+    }
     return std::nullopt;
 }
 

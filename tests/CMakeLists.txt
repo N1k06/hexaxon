@@ -6,6 +6,7 @@ add_executable(core_tests
   core/simulator_test.cpp
   core/golden_test.cpp
   core/properties_test.cpp)
+target_include_directories(core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(core_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(core_tests PRIVATE
   core nlohmann_json::nlohmann_json doctest::doctest_with_main hexaxon_warnings)
@@ -15,11 +16,13 @@ add_executable(app_tests
   app/camera_test.cpp
   app/state_test.cpp
   app/window_title_test.cpp)
+target_include_directories(app_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(app_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(app_tests PRIVATE app doctest::doctest_with_main hexaxon_warnings)
 add_test(NAME app COMMAND app_tests)
 
-add_executable(ui_tests ui/geometry_test.cpp)
+add_executable(ui_tests
+  ui/geometry_test.cpp)
 target_compile_definitions(ui_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(ui_tests PRIVATE ui doctest::doctest_with_main hexaxon_warnings)
 add_test(NAME ui COMMAND ui_tests)

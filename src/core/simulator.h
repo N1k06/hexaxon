@@ -16,6 +16,9 @@ public:
     // Computes step t = time() and advances the time.
     void step();
 
+    // Sends an impulse to a neuron at the next step, as if it were in its stimulus.
+    void pulse(std::int32_t neuron);
+
     const Network& network() const { return network_; }
     std::int64_t time() const { return time_; }  // next step to compute
 
@@ -36,6 +39,7 @@ private:
     std::size_t slots_ = 1;
     std::vector<std::int64_t> arriving_;
     std::size_t nextPulse_ = 0;
+    std::vector<std::int32_t> pulses_;  // manual impulses for the next step
 };
 
 }  // namespace hexaxon

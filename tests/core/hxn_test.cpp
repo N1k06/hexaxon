@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include "files.h"
+#include "temporary_folder.h"
 
 using namespace hexaxon;
 
@@ -88,7 +89,8 @@ TEST_CASE("the error names the wrong element") {
 }
 
 TEST_CASE("files are written and read back; unreadable paths are errors") {
-    const auto path = std::filesystem::temp_directory_path() / "hexaxon_hxn_test.hxn";
+    const test::TemporaryFolder folder;
+    const auto path = folder.path / "a.hxn";
     Circuit circuit;
     circuit.neurons = {{.id = 1, .label = "a"}};
     CHECK_FALSE(writeHxn(path, circuit));
@@ -97,4 +99,22 @@ TEST_CASE("files are written and read back; unreadable paths are errors") {
     CHECK(readHxn(path).error == "impossibile leggere " + path.string());
     CHECK_FALSE(readHxn(test::kRoot).circuit);
     CHECK(writeHxn(path / "missing" / "x.hxn", circuit));
+}
+
+TEST_CASE("saving replaces the target of a link, keeps permissions and leaves no other file") {
+    namespace fs = std::filesystem;
+    const test::TemporaryFolder temporary;
+    const fs::path& folder = temporary.path;
+    Circuit circuit;
+    REQUIRE_FALSE(writeHxn(folder / "a.hxn", circuit));
+    fs::permissions(folder / "a.hxn", fs::perms::owner_read | fs::perms::owner_write);
+    fs::create_symlink(folder / "a.hxn", folder / "link.hxn");
+    circuit.neurons = {{.id = 1}};
+    CHECK_FALSE(writeHxn(folder / "link.hxn", circuit));
+    CHECK(fs::is_symlink(folder / "link.hxn"));
+    CHECK(readHxn(folder / "a.hxn").circuit == circuit);
+    CHECK(fs::status(folder / "a.hxn").permissions() ==
+          (fs::perms::owner_read | fs::perms::owner_write));
+    CHECK(std::distance(fs::directory_iterator(folder), fs::directory_iterator()) == 2);
+    CHECK(writeHxn(folder, circuit));
 }

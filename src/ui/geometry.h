@@ -18,7 +18,6 @@ inline constexpr double kArrowLength = 0.15;  // room left for the arrow or the 
 
 // Sides are numbered clockwise on screen from east: E, SE, SW, W, NW, NE.
 // Side k faces the neighbour at kNeighbours[k].
-inline constexpr std::array<Hex, 6> kNeighbours = {{{1, 0}, {0, 1}, {-1, 1}, {-1, 0}, {0, -1}, {1, -1}}};
 
 Point sideNormal(int side);
 

@@ -71,3 +71,23 @@ TEST_CASE("inputs beyond 32 bits are summed exactly") {
         CHECK(simulator.spikes().size() == (balanced ? 0 : 1));
     }
 }
+
+TEST_CASE("a manual impulse acts like a stimulus at the next step, at most once") {
+    Circuit c;
+    c.neurons = {{.id = 1, .threshold = 3, .stimulus = {2}}, {.id = 2, .position = {2, 0}, .threshold = 2}};
+    c.synapses = {{.from = 1, .to = 2, .weight = 1}};
+    Simulator simulator(compile(c));
+    const std::vector<std::int32_t> first = {0};
+    simulator.pulse(0);
+    simulator.pulse(0);
+    simulator.step();
+    CHECK(simulator.spikes() == first);
+    simulator.step();
+    CHECK(simulator.spikes().empty());
+    simulator.pulse(0);  // together with the stimulus at t = 2
+    simulator.step();
+    CHECK(simulator.spikes() == first);
+    CHECK(simulator.potential()[0] == 0);
+    simulator.step();
+    CHECK(simulator.spikes() == std::vector<std::int32_t>{1});
+}
