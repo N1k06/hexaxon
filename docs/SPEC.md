@@ -84,8 +84,10 @@ Estensione `.hxn`, JSON leggibile. Esempi in `examples/`.
 ```
 
 - `id` interi positivi, unici, mai riassegnati. In lettura i campi omessi prendono il default di `MODEL.md`; `id`, `q`, `r`, `from`, `to` sono obbligatori.
+- Limiti non fissati da `MODEL.md`: `id` fino a 2³¹ − 1, `q` e `r` tra −10⁶ e 10⁶, istanti di `stimulus` da 0 a 2³¹ − 1, in ordine crescente e senza doppioni.
+- `format`, `version`, `neurons` e `synapses` sono obbligatori. Un campo sconosciuto è un errore, così un refuso non passa inosservato.
 - Un file non valido (campo fuori intervallo, id o posizione doppi, sinapsi verso un neurone inesistente, versione sconosciuta) non viene aperto. Il messaggio dice quale elemento è sbagliato e il circuito corrente resta intatto.
-- Aprire e salvare senza modifiche produce lo stesso contenuto.
+- Aprire e salvare senza modifiche produce lo stesso contenuto. Si scrive sempre nella forma degli esempi, con tutti i campi espliciti: un file già in questa forma resta identico byte per byte.
 - Lo stato della simulazione non si salva: basta rieseguirla.
 
 ## Fuori dalla 1.0

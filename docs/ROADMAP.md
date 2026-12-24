@@ -28,7 +28,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 ## Fase 1: Motore
 
 - [x] `Circuit` con le regole di validità
-- [ ] Lettura e scrittura `.hxn`, con errori che indicano l'elemento sbagliato
+- [x] Lettura e scrittura `.hxn`, con errori che indicano l'elemento sbagliato
 - [ ] `compile` e `Simulator`
 - [ ] Test sulle tracce in `tests/golden/`: spike, potenziali e refrattarietà uguali a ogni passo
 - [ ] Test delle proprietà P2–P8 su reti casuali

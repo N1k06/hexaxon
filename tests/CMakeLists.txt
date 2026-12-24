@@ -1,7 +1,8 @@
 # Each test binary links only the library it tests, so a forbidden dependency fails to build.
 add_executable(core_tests
   core/hex_test.cpp
-  core/circuit_test.cpp)
+  core/circuit_test.cpp
+  core/hxn_test.cpp)
 target_compile_definitions(core_tests PRIVATE HEXAXON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(core_tests PRIVATE
   core nlohmann_json::nlohmann_json doctest::doctest_with_main hexaxon_warnings)
