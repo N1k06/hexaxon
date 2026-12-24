@@ -29,7 +29,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 - [x] `Circuit` con le regole di validità
 - [x] Lettura e scrittura `.hxn`, con errori che indicano l'elemento sbagliato
-- [ ] `compile` e `Simulator`
+- [x] `compile` e `Simulator`
 - [ ] Test sulle tracce in `tests/golden/`: spike, potenziali e refrattarietà uguali a ogni passo
 - [ ] Test delle proprietà P2–P8 su reti casuali
 - [ ] Misura in release: almeno 1.000 passi/s con 10.000 neuroni e 100.000 sinapsi

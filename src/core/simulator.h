@@ -1,0 +1,41 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+#include "core/network.h"
+
+namespace hexaxon {
+
+// Runs a network according to docs/MODEL.md. Starts before t = 0.
+class Simulator {
+public:
+    explicit Simulator(Network network);
+
+    // Computes step t = time() and advances the time.
+    void step();
+
+    const Network& network() const { return network_; }
+    std::int64_t time() const { return time_; }  // next step to compute
+
+    // State after the last step, by neuron index.
+    const std::vector<std::int32_t>& spikes() const { return spikes_; }  // increasing indices
+    const std::vector<std::int32_t>& potential() const { return potential_; }
+    const std::vector<std::int32_t>& refractory() const { return refractory_; }
+
+private:
+    Network network_;
+    std::int64_t time_ = 0;
+    std::vector<std::int32_t> spikes_;
+    std::vector<std::int32_t> potential_;
+    std::vector<std::int32_t> refractory_;
+
+    // Spikes in flight: row t % slots_ holds, for each neuron, the sum of the
+    // weights arriving at step t. There are (longest delay + 1) rows.
+    std::size_t slots_ = 1;
+    std::vector<std::int64_t> arriving_;
+    std::size_t nextPulse_ = 0;
+};
+
+}  // namespace hexaxon
