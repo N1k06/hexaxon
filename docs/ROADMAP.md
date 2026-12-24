@@ -9,7 +9,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 | 2 Vedere | si apre un esempio e lo si guarda funzionare | completata |
 | 3 Disegnare | si costruisce, si corregge e si salva un circuito | completata |
 | 4 Capire | si vede nel tempo che cosa è successo e perché | completata |
-| 5 Comporre | si assembla la macchina di Turing: **1.0** | da fare |
+| 5 Comporre | si assembla la macchina di Turing: **1.0** | completata |
 
 **Come si chiude una fase.** Tutte le caselle spuntate, test verdi, prova manuale fatta da Nicola. Poi si aggiorna la tabella. Le idee nate per strada vanno nel parcheggio in fondo, non nella fase in corso.
 
