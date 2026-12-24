@@ -10,7 +10,7 @@ Il lavoro procede per fasi. La fase corrente è la prima non completata in `docs
 - `docs/MODEL.md`: prima di toccare il motore.
 - `docs/SPEC.md`, `docs/canvas.png` e `docs/contacts.png`: prima di toccare interfaccia o formato dei file.
 - `docs/ARCHITECTURE.md`: prima di creare file, moduli o dipendenze.
-- `docs/GUIDA.md`: spiegazione per chi studia il progetto. Non è normativa: se diverge dagli altri documenti, valgono loro.
+- `docs/GUIDA.md` e `docs/MANUALE_TECNICO.md`: spiegazioni per chi studia o ripara il progetto. Non sono normative: se divergono dagli altri documenti, valgono loro. Se rinomini o sposti una funzione citata nel manuale, aggiornalo.
 
 Se due documenti si contraddicono, o la richiesta contraddice un documento, fermati e chiedi.
 
