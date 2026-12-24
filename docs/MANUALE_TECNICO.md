@@ -1,539 +1,738 @@
 # Manuale tecnico
 
-Per chi deve capire il codice di Hexaxon quando qualcosa si rompe. La [guida](GUIDA.md) spiega che cosa fa il programma; qui si spiega dove guardare, come leggere gli errori e che cosa controllare prima di toccare.
+Come è fatto Hexaxon dentro: i dati, il motore, lo stato, l'interfaccia, e le ragioni delle scelte. È per chi vuole continuare a svilupparlo, anche dopo mesi, senza dover ricostruire tutto dal codice.
 
-I messaggi d'errore riportati sono veri: sono stati ottenuti rompendo apposta una copia del programma.
+Presuppone che tu sappia che cosa fa un neurone di Hexaxon: se no, leggi prima i capitoli 1–3 della [guida](GUIDA.md). Se devi riparare qualcosa, c'è la [guida ai guasti](GUASTI.md), che al capitolo 5 riassume anche il C++ usato qui.
 
-1. [Le prime cinque mosse](#1-le-prime-cinque-mosse)
-2. [Dal sintomo al file](#2-dal-sintomo-al-file)
-3. [Leggere un errore](#3-leggere-un-errore)
-4. [Gli strumenti](#4-gli-strumenti)
-5. [Il C++ che serve per leggere questo codice](#5-il-c-che-serve-per-leggere-questo-codice)
-6. [Le funzioni che reggono tutto](#6-le-funzioni-che-reggono-tutto)
-7. [Due percorsi da seguire col dito](#7-due-percorsi-da-seguire-col-dito)
-8. [Le regole che non si vedono](#8-le-regole-che-non-si-vedono)
-9. [Cose che sembrano sbagliate e non lo sono](#9-cose-che-sembrano-sbagliate-e-non-lo-sono)
-10. [Guasti che vengono da fuori](#10-guasti-che-vengono-da-fuori)
-11. [Ricette per le modifiche](#11-ricette-per-le-modifiche)
-12. [Chiedere aiuto bene](#12-chiedere-aiuto-bene)
+Gli estratti di codice sono presi dai sorgenti; `// ...` indica righe tralasciate.
+
+1. [Il quadro generale](#1-il-quadro-generale)
+2. [Che cosa succede in un fotogramma](#2-che-cosa-succede-in-un-fotogramma)
+3. [I dati: un circuito, tre forme](#3-i-dati-un-circuito-tre-forme)
+4. [Il motore](#4-il-motore)
+5. [Lo stato e le azioni](#5-lo-stato-e-le-azioni)
+6. [Le modifiche al circuito](#6-le-modifiche-al-circuito)
+7. [La sessione: ricordare e tornare indietro](#7-la-sessione-ricordare-e-tornare-indietro)
+8. [Il tempo reale](#8-il-tempo-reale)
+9. [L'interfaccia](#9-linterfaccia)
+10. [La geometria del canvas](#10-la-geometria-del-canvas)
+11. [Leggere e scrivere i file](#11-leggere-e-scrivere-i-file)
+12. [Desktop e browser](#12-desktop-e-browser)
+13. [La compilazione](#13-la-compilazione)
+14. [I test](#14-i-test)
+15. [I limiti del progetto attuale](#15-i-limiti-del-progetto-attuale)
+16. [Aggiungere una funzione, dall'inizio alla fine](#16-aggiungere-una-funzione-dallinizio-alla-fine)
 
 ---
 
-## 1. Le prime cinque mosse
+## 1. Il quadro generale
 
-Prima di leggere codice, in quest'ordine:
+Hexaxon è circa 4.400 righe di C++20 divise in tre librerie e un eseguibile:
 
-**1. Che cosa è cambiato?**
-
-```
-git status
-git diff
-git log --oneline -10
-```
-
-Se ci sono modifiche non salvate, il guasto è quasi sempre lì. Se il codice è identico a quando funzionava, è cambiato qualcosa fuori: vai al [capitolo 10](#10-guasti-che-vengono-da-fuori).
-
-**2. I test passano?**
-
-```
-cmake --preset debug && cmake --build --preset debug
-ctest --preset debug
-```
-
-`debug` è più lento ma controlla la memoria. Usalo sempre per cercare un guasto.
-
-**3. Quale strato è rosso?** I test sono divisi come il codice. Parti dal **più basso** che fallisce, perché gli errori salgono:
-
-| Test | Prova | Se è il primo rosso |
+| Strato | Risponde alla domanda | Non sa niente di |
 |---|---|---|
-| `core` | motore, file, coordinate | il problema è in `src/core/` |
-| `app` | stato, azioni, storia | `core` è sano, guarda `src/app/` |
-| `composed` | rete di ordinamento e macchina di Turing | motore o azioni dell'editor |
-| `ui` | gesti e pannelli | sotto è tutto sano, guarda `src/ui/` |
+| `core` | che cos'è un circuito e come si calcola? | utente, tempo reale, schermo |
+| `app` | che cosa può fare l'utente e come cambia lo stato? | mouse, pixel, finestre |
+| `ui` | come si vede e che cosa significa un clic? | finestra del sistema, file aperti |
+| `main` e `platform` | come si parla con il sistema operativo o con il browser? | — |
 
-**4. Se è tutto verde ma l'app sbaglia**, il guasto è dove i test non arrivano: `main.cpp`, `desktop.cpp`, `browser.cpp`, l'aspetto del disegno, oppure un caso a cui nessuno ha pensato.
+Le dipendenze vanno solo verso il basso: `ui` usa `app`, `app` usa `core`, mai il contrario. Se scrivi una funzione e non sai dove metterla, chiediti qual è lo strato **più basso** che ha tutto ciò che le serve.
 
-**5. Riproducilo nel modo più piccolo.** Un circuito di tre neuroni che sbaglia vale più di uno da cento.
+Tre idee spiegano quasi tutte le scelte:
 
----
+1. **Un solo stato, un solo punto in cui cambia.** Tutto ciò che il programma sa sta in `AppState`. L'interfaccia lo legge e chiede modifiche con delle `Action`; la funzione `update` le applica.
+2. **Ciò che si disegna è separato da ciò che si calcola.** `Circuit` è il disegno, `Network` è il calcolo, e una funzione porta dal primo al secondo.
+3. **Meglio ricalcolare che tenere sincronizzato.** Annulla copia il circuito intero, una modifica ricompila tutta la rete, tornare indietro riesegue da zero. Si spreca un po' di lavoro e in cambio sparisce un'intera categoria di errori.
 
-## 2. Dal sintomo al file
+### I file
 
-| Che cosa vedi | Dove guardare | Funzione |
-|---|---|---|
-| Un neurone spara quando non deve, o viceversa | `src/core/simulator.h` | `advance` |
-| Uno spike arriva al passo sbagliato | `src/core/simulator.cpp` | `Simulator::step` |
-| Spike verso il neurone sbagliato | `src/core/network.cpp` | `compile` |
-| Un file valido viene rifiutato, o il contrario | `src/core/hxn.cpp`, `src/core/circuit.cpp` | `parseHxn`, `findError` |
-| Un file salvato è incompleto o diverso | `src/core/hxn.cpp` | `formatHxn`, `writeHxn` |
-| Un'azione non fa nulla | `src/app/state.cpp` | la `apply` di quell'azione |
-| La simulazione riparte quando non deve | `src/app/state.cpp` | `replaceCircuit` |
-| Annulla salta o perde modifiche | `src/app/state.cpp`, `src/app/history.cpp` | `change`, `History::record` |
-| "Modificato" compare o manca a torto | `src/app/state.cpp` | `replaceCircuit`, `write` |
-| Contatti nati male o nel verso sbagliato | `src/app/edit.cpp`, `src/core/hex.cpp` | `newContacts`, `contactFlows` |
-| Copia o inserimento sbagliati | `src/app/edit.cpp` | `partOf`, `withPiece` |
-| Il ritorno a un passo dà uno stato diverso | `src/app/session.cpp` | `Session::goTo`, `Session::step` |
-| Il grafico del potenziale non coincide con gli spike | `src/app/session.cpp` | `Session::trace` |
-| "Perché ha sparato" elenca cause sbagliate | `src/app/session.cpp` | `Session::explain` |
-| Velocità sbagliata, o finestra che si blocca | `src/app/state.cpp` | `tick` |
-| Il clic prende l'elemento sbagliato | `src/ui/geometry.cpp` | `hitTest` |
-| Un trascinamento fa la cosa sbagliata | `src/ui/gestures.cpp` | `startDrag`, `release` |
-| Una curva parte dal lato sbagliato | `src/ui/geometry.cpp` | `sideTowards`, `shapeOf` |
-| Neuroni o sinapsi disegnati male | `src/ui/circuit_view.cpp` | `drawCircuit` |
-| Una scorciatoia non risponde | `src/ui/ui.cpp` | `handleShortcuts` |
-| Un campo dell'ispettore non accetta un valore | `src/ui/inspector.cpp`, `src/app/edit.cpp` | `parseInteger`, `parseTimes` |
-| Il raster non segue o non scorre | `src/ui/raster.cpp` | `moveView`, `showSelected` |
-| Disposizione dei pannelli | `src/ui/ui.cpp` | `drawUi` |
-| Le finestre Apri e Salva | `src/desktop.cpp` | `askForFile` |
-| File, appunti o tasti nel browser | `src/browser.cpp` | `chooseFile`, `readClipboard`, `belongsToBrowser` |
-
-**Distinguere un errore di calcolo da uno di disegno.** Guarda l'ispettore: potenziale e "Spike" vengono dal motore. Se lì il valore è giusto e sul canvas no, il motore è sano.
-
-**Distinguere un errore del programma da uno del circuito.** Chiedi al modello di riferimento, che non condivide codice con il motore:
-
-```
-python3 - <<'FINE'
-import sys, json
-sys.path.insert(0, "tools")
-from reference_model import simulate
-doc = json.load(open("examples/detector.hxn"))      # il tuo file
-trace = simulate(doc, 40)                           # quanti passi
-for i, n in enumerate(doc["neurons"]):
-    print(f'{n["label"]:>8}', "".join("#" if s[i] else "." for s, v, rho in trace))
-FINE
-```
-
-Se il raster è uguale a quello dell'app, il programma ha ragione e l'errore è nel circuito. Se è diverso, hai trovato un errore del motore.
-
----
-
-## 3. Leggere un errore
-
-Regola generale: **conta il primo errore**. Gli altri spesso sono conseguenze.
-
-### Non compila
-
-```
-src/app/state.cpp:430:18: error: no matching function for call to
-    'apply(hexaxon::AppState&, const hexaxon::Redo&)'
-```
-
-Si legge: file, riga, colonna, problema. Qui un'azione è nell'elenco `Action` ma nessuna `apply` la gestisce. È una protezione voluta: il compilatore non lascia dimenticare un'azione.
-
-```
-src/app/state.cpp:3:10: fatal error: GLFW/glfw3.h: File o directory non esistente
-```
-
-Qui `app` ha provato a usare la libreria delle finestre. Non è un percorso da aggiustare: è la separazione tra strati che funziona. Quel codice va in `main` o in `platform.h`.
-
-Un errore lunghissimo pieno di `std::` di solito nasce da una riga del progetto. Cerca nel testo la prima che contiene `src/`.
-
-### Un test fallisce
-
-```
-TEST CASE:  the engine reproduces the golden traces at every step
-tests/core/golden_test.cpp:29: FATAL ERROR: REQUIRE( ids == expected.at("spikes")... ) is NOT correct!
-  values: REQUIRE( {} == {1, 2} )
-  logged: path.string() := .../tests/golden/comparator.json
-```
-
-- `TEST CASE` è una frase: dice quale promessa è stata infranta.
-- `values` mostra i due lati del confronto. Qui il motore non ha fatto sparare nessuno, mentre dovevano sparare i neuroni 1 e 2.
-- `logged` dice in quale caso: il file `comparator`.
-- `REQUIRE` interrompe il test, `CHECK` lo lascia continuare.
-
-L'errore introdotto era `u > threshold` al posto di `u >= threshold`: un solo carattere, e sono diventati rossi tutti e quattro i gruppi di test. Per questo si parte da `core`.
-
-A volte `values` mostra `{?} == {?}`: il programma di test non sa stampare quel tipo. Apri la riga indicata e aggiungi temporaneamente un `MESSAGE(...)` con il campo che ti serve.
-
-### Un errore di memoria
-
-Solo `debug` li trova in modo affidabile. In `release` lo stesso errore può sembrare funzionare. Leggere oltre la fine di un vettore dà questo:
-
-```
-/usr/include/c++/16/bits/stl_vector.h:1253: ... std::vector<...>::operator[](size_type) ...
-TEST CASE:  the engine reproduces the golden traces at every step
-... FATAL ERROR: test case CRASHED: SIGABRT - Abort (abnormal termination) signal
-```
-
-La prima riga dice **che cosa**: un indice fuori da un `std::vector`. Non dice **dove** nel progetto: per quello serve `gdb`, nel prossimo capitolo.
-
-I controlli di `debug` possono fermare il programma anche così:
-
-| Messaggio | Significato |
+| File | Contenuto |
 |---|---|
-| `heap-use-after-free` | si usa un oggetto già distrutto, spesso un riferimento a un vettore che nel frattempo è cresciuto |
-| `heap-buffer-overflow` | si legge o scrive oltre un blocco di memoria |
-| `runtime error: signed integer overflow` | un intero ha superato il suo massimo |
-| `LeakSanitizer: detected memory leaks` | memoria mai liberata, segnalata all'uscita |
-
-In questi rapporti c'è un elenco numerato `#0`, `#1`, `#2`: è la catena di chiamate, dalla più interna. Cerca la prima riga con `src/`.
-
----
-
-## 4. Gli strumenti
-
-### Un solo test
-
-```
-./build/debug/tests/app_tests -ltc                      # elenca i titoli
-./build/debug/tests/app_tests -tc="search by label"     # esegue solo quello
-./build/debug/tests/core_tests -tc="*golden*"           # tutti quelli che contengono "golden"
-```
-
-I programmi sono `core_tests`, `app_tests`, `composed_tests` e `ui_tests`.
-
-### Il debugger
-
-`gdb` ferma il programma dove vuoi e mostra i valori. Per scoprire dove avviene un arresto:
-
-```
-gdb --args ./build/debug/tests/core_tests -tc="*golden*"
-(gdb) run
-(gdb) bt            la catena di chiamate; cerca la prima riga con src/
-(gdb) frame 5       salta al livello 5 della catena
-(gdb) info locals   le variabili in quel punto
-```
-
-Per guardare il motore a un passo preciso, qui il numero 11 di `detector`:
-
-```
-gdb --args ./build/debug/tests/app_tests -tc="the reason of a spike*"
-(gdb) break hexaxon::Simulator::step if time_ == 11
-(gdb) run
-(gdb) bt 4
-#0  hexaxon::Simulator::step      src/core/simulator.cpp:21
-#1  hexaxon::Session::step        src/app/session.cpp:36
-#2  seek                          tests/app/session_test.cpp:28
-(gdb) print spikes_
-{1, 5}
-(gdb) print potential_
-{0, 0, 9, 0, 5, 0, 0, 0}
-```
-
-Si legge così: al passo 10 hanno sparato i neuroni di indice 1 (`osc`) e 5 (`isGe`); `end`, indice 2, è a 9 su 10 e sta per scattare.
-
-Altri comandi utili: `next` esegue una riga, `step` entra nella funzione, `finish` ne esce, `continue` riparte.
-
-All'uscita `gdb` può mostrare un avviso di `LeakSanitizer` che non funziona sotto il debugger: non è un guasto del programma.
-
-Se l'app si è chiusa da sola, senza `gdb`:
-
-```
-coredumpctl list hexaxon
-coredumpctl gdb hexaxon        # poi: bt
-```
-
-### Trovare il commit colpevole
-
-Se prima funzionava e ora no, `git` può cercare da solo. Serve una copia senza modifiche in sospeso:
-
-```
-git bisect start
-git bisect bad                  # adesso è rotto
-git bisect good v1.1            # qui andava
-git bisect run sh -c 'cmake --preset release && cmake --build --preset release || exit 125; ctest --preset release'
-git bisect reset                # sempre, alla fine
-```
-
-`git` dimezza ogni volta l'intervallo e indica il primo commit che fallisce. `125` significa "questo non si compila, salta".
-
-### Tornare indietro
-
-```
-git diff nome/file              # guarda che cosa perderesti
-git restore nome/file           # scarta le modifiche a un file: non si recuperano
-git revert <commit>             # annulla un commit con un commit nuovo
-```
-
-`git stash` mette da parte tutto senza perderlo: è la scelta prudente quando non sei sicuro.
+| `src/core/hex.h` | coordinate esagonali, conversione in coordinate piane, verso dei contatti |
+| `src/core/circuit.h` | `Neuron`, `Synapse`, `Circuit`, e la validazione `findError` |
+| `src/core/hxn.h` | lettura e scrittura dei file `.hxn` |
+| `src/core/network.h` | `Network` e `compile` |
+| `src/core/simulator.h` | `advance` e `Simulator` |
+| `src/app/edit.h` | le modifiche al circuito come funzioni pure |
+| `src/app/history.h` | annulla e ripeti |
+| `src/app/session.h` | simulazione con memoria: raster, ritorno a un passo, cause |
+| `src/app/camera.h` | spostamento e ingrandimento della vista |
+| `src/app/state.h` | `AppState`, tutte le `Action`, `update`, `tick` |
+| `src/ui/ui.h` | `UiState` e `drawUi` |
+| `src/ui/geometry.h` | forma di neuroni e sinapsi, e che cosa c'è sotto un punto |
+| `src/ui/gestures.cpp` | dal mouse alle azioni, e le anteprime |
+| `src/ui/canvas.cpp`, `src/ui/circuit_view.cpp` | area di disegno, e disegno del circuito |
+| `src/ui/toolbar.cpp`, `src/ui/inspector.cpp`, `src/ui/raster.cpp` | gli altri pannelli |
+| `src/main.cpp` | avvio e fotogramma |
+| `src/platform.h` | ciò che cambia tra desktop e browser |
 
 ---
 
-## 5. Il C++ che serve per leggere questo codice
+## 2. Che cosa succede in un fotogramma
 
-Non serve conoscere tutto il linguaggio. Questi sono i costrutti che ricorrono.
-
-### `const X&`: guardare senza toccare
+Il programma è un ciclo che chiama `frame()` a ogni aggiornamento dello schermo. Il cuore, in `src/main.cpp`, è questo:
 
 ```cpp
-void drawRaster(const AppState& state, UiState& ui, ActionQueue& actions);
+    hexaxon::ActionQueue actions = platform::answers();
+    hexaxon::drawUi(state, ui, actions);
+    for (const hexaxon::Action& action : actions) {
+        platform::perform(state, action);
+    }
+    hexaxon::tick(state, ImGui::GetIO().DeltaTime);
 ```
 
-`&` vuol dire "l'oggetto originale, non una copia". `const` vuol dire "non lo modifico". Qui la firma racconta tutto: il raster legge lo stato, può cambiare ciò che riguarda la vista e può accodare azioni.
+1. **`answers`** consegna ciò che è arrivato da fuori, per esempio il file scelto in una finestra di sistema.
+2. **`drawUi`** disegna tutto leggendo lo stato, che riceve `const`, e aggiunge alla coda ciò che l'utente ha chiesto.
+3. **`perform`** passa ogni azione a `update`, che cambia lo stato.
+4. **`tick`** fa avanzare la simulazione del tempo trascorso.
 
-### `std::optional`: un valore, forse
+Poi il disegno va alla scheda grafica, e si gestiscono le richieste che riguardano il sistema: finestre dei file, chiusura, titolo.
 
-```cpp
-std::optional<std::string> findError(const Circuit& circuit);
+Disegno e modifica non si mescolano mai. Durante `drawUi` lo stato è fermo, quindi tutti i pannelli vedono la stessa situazione. Il prezzo è che una modifica compare al fotogramma successivo, dopo circa un sessantesimo di secondo.
 
-if (auto error = findError(circuit)) {   // c'è un errore?
-    state.message = *error;              // l'asterisco prende il valore
-```
-
-Attenzione al verso: per `findError`, *niente* significa che è andato tutto bene.
-
-### `std::variant`: uno tra molti tipi
-
-`Action` può contenere un `AddNeuron`, **oppure** un `Undo`, **oppure** un altro dei tipi elencati. `std::visit` guarda quale c'è e chiama la `apply` con quel tipo. È come un `switch` che non compila se dimentichi un caso.
-
-### Strutture con i nomi dei campi
-
-```cpp
-Neuron n{.id = 1, .position = {0, 0}, .label = "a"};
-```
-
-I campi non nominati prendono il valore di default scritto nella `struct`.
-
-### Lambda: funzioni al volo
-
-```cpp
-changeNeurons(state, [&](Neuron& n) { n.label = action.label; });
-```
-
-`[&](Neuron& n) { ... }` è una funzione senza nome passata a un'altra. `[&]` significa che può usare le variabili intorno.
-
-### `std::move`: cedere invece di copiare
-
-```cpp
-state.circuit = std::move(circuit);
-```
-
-Dopo questa riga il contenuto di `circuit` è passato di mano: quella variabile non va più letta. Usarla per sbaglio dopo è un errore classico.
-
-### `namespace { ... }`
-
-Ciò che sta in un namespace senza nome è privato di quel file. Se cerchi una funzione e la trovi lì, sai che nessun altro file la chiama.
-
-### `std::size_t` e `static_cast`
-
-Gli indici dei vettori sono interi senza segno, gli indici del progetto sono `std::int32_t`. Il compilatore pretende conversioni esplicite, quindi se ne vedono molte: non nascondono nulla.
-
-### File `.h` e `.cpp`
-
-Il `.h` dichiara che cosa esiste, con un commento sul contratto. Il `.cpp` dice come funziona. Per orientarti leggi prima gli `.h`: sono brevi e bastano quasi sempre.
+`frame()` non aspetta nulla. È un requisito del browser, dove il ciclo appartiene alla pagina e una funzione che attende bloccherebbe la scheda.
 
 ---
 
-## 6. Le funzioni che reggono tutto
+## 3. I dati: un circuito, tre forme
 
-Se capisci queste, il resto sono dettagli.
+La stessa rete esiste in tre forme, ognuna adatta a un lavoro:
 
-### `advance` — `src/core/simulator.h`
+```
+Circuit ──compile()──► Network        per calcolare
+   └─────shapeOf()───► CircuitShape   per disegnare e per capire i clic
+```
 
-Un neurone, un passo. È la traduzione di `MODEL.md`, e l'unico punto in cui sta la regola. La usano `Simulator::step` e `Session::trace`. **Se la cambi, cambia il modello**: tutte le tracce golden diventano rosse, ed è giusto così.
+`Circuit` è l'originale. Le altre due si ricavano da lui e non si modificano mai: quando cambia, si rifanno.
 
-### `Simulator::step` — `src/core/simulator.cpp`
+### `Circuit`: ciò che si disegna e si salva
 
-Tutta la rete, un passo. Le quattro parti sono in quest'ordine per un motivo:
+```cpp
+struct Circuit {
+    std::vector<Neuron> neurons;
+    std::vector<Synapse> synapses;
 
-1. stimoli e impulsi si sommano alla riga corrente di `arriving_`;
-2. ogni neurone legge la sua casella e decide;
-3. la riga si azzera;
-4. chi ha sparato scrive nelle righe future.
+    bool operator==(const Circuit&) const = default;
+};
+```
 
-Se il punto 4 si mescolasse al 2, l'ordine dei neuroni cambierebbe il risultato. Se il 3 venisse dopo il 4, si cancellerebbero spike appena spediti con il ritardo massimo, se il buffer fosse appena sufficiente.
+È un **tipo valore**: due vettori, nessun puntatore. Si copia, si confronta con `==`, si mette in un `std::optional`. Annulla, anteprime e segno "modificato" si basano su questo.
 
-### `compile` — `src/core/network.cpp`
+Le sinapsi indicano i neuroni con l'`id`. Un `Circuit` può anche essere sbagliato, per esempio con due neuroni nello stesso posto: chi lo costruisce non controlla nulla. Il controllo è uno solo, `findError`, che restituisce il primo problema come testo da mostrare, oppure niente.
 
-Da id a indici. Il neurone `i` della rete è `circuit.neurons[i]`: **questa corrispondenza regge tutto il programma**. Quando nel codice vedi un `index` è questa posizione, quando vedi un `id` è il numero stabile del file. Scambiarli è l'errore più facile da fare: spesso funziona per caso, perché nei file piccoli `id = indice + 1`.
+### Id e indici
 
-### `findError` — `src/core/circuit.cpp`
+È la distinzione più importante di tutto il codice.
 
-L'unico posto che dice se un circuito è valido. La chiamano la lettura dei file, ogni modifica e l'anteprima dei gesti. Le funzioni dopo di lei danno la validità per scontata e non ricontrollano.
+| | Id | Indice |
+|---|---|---|
+| Che cos'è | numero assegnato alla creazione | posizione in `circuit.neurons` |
+| Cambia? | mai, e non si riusa finché il file resta aperto | sì, se si elimina un neurone precedente |
+| Lo usano | file, sinapsi, selezione, azioni | `Network`, `Simulator`, `Session`, `CircuitShape`, raster |
 
-### `change` e `replaceCircuit` — `src/app/state.cpp`
+L'id serve a ciò che **dura**, l'indice a ciò che si calcola **adesso** e deve essere veloce. In `fsm`, `locked` ha id 3 e indice 2.
 
-Ogni modifica annullabile passa da `change`: controlla la validità, registra la cronologia, poi chiama `replaceCircuit`. Annulla e ripeti chiamano direttamente `replaceCircuit`, perché non devono registrare.
+Vale sempre che il neurone `i` della `Network` e della `CircuitShape` è `circuit.neurons[i]`. Per passare dall'indice all'id basta quindi `circuit.neurons[i].id`.
 
-`replaceCircuit` tiene insieme tutto ciò che dipende dal circuito: numero di revisione, segno "modificato", selezione, simulazione. **Non assegnare mai `state.circuit` da un'altra parte**: la schermata mostrerebbe geometria vecchia e la simulazione userebbe la rete vecchia.
+### `Network`: ciò che si calcola
 
-### `Session::step` e `Session::goTo` — `src/app/session.cpp`
+`compile` toglie etichette, posizioni e id, e organizza il resto in vettori paralleli: `threshold[i]`, `refractory[i]` e `leak[i]` descrivono il neurone `i`. È lo schema *struct of arrays*: il motore scorre memoria contigua che contiene solo numeri utili.
 
-`goTo` non salta: ricrea il simulatore e segna un obiettivo. Poi `step`, chiamata più volte, riesegue ripetendo gli impulsi manuali memorizzati. `seeking()` dice se l'obiettivo è ancora lontano.
+Le sinapsi sono ordinate per neurone di partenza, e `firstSynapse` dice dove cominciano quelle di ciascuno. Ecco `fsm`, con gli indici `coin` 0, `coinT` 1, `locked` 2, `unlocked` 3, `pushT` 4, `push` 5:
 
-La storia ha tre memorie con scopi diversi:
+```
+posizione      0   1   2   3   4   5   6   7   8   9
+partenza       0   1   1   2   2   3   3   4   4   5
+target         1   2   3   1   2   3   4   2   3   4
+weight         1  -2   1   1   1   1   1   1  -2   1
+
+firstSynapse   0   1   3   5   7   9   10
+```
+
+Le sinapsi di `coinT`, indice 1, vanno da `firstSynapse[1]` = 1 fino a `firstSynapse[2]` = 3 escluso: sono le posizioni 1 e 2, cioè −2 verso `locked` e +1 verso `unlocked`. La riga "partenza" è solo per leggere lo schema: nel codice non c'è, perché si ricava da `firstSynapse`, che ha un elemento in più dei neuroni per dare una fine anche all'ultimo.
+
+`compile` costruisce `firstSynapse` in due passate: prima conta le sinapsi di ogni neurone nella casella successiva alla sua, poi somma le caselle una dopo l'altra. I conteggi diventano così posizioni di inizio.
+
+Anche `Network` si confronta con `==`. Questo decide se una modifica fa ripartire la simulazione, come si vede nel capitolo 5.
+
+### `CircuitShape`: ciò che si vede
+
+Centri dei neuroni e curve delle sinapsi, in passi di griglia. Dipende solo dal circuito, non dalla camera: ingrandire non la ricalcola. Il capitolo 10 la descrive.
+
+---
+
+## 4. Il motore
+
+Sta in `src/core/simulator.h` e `src/core/simulator.cpp`. È la parte più importante e una delle più corte.
+
+### Un neurone: `advance`
+
+```cpp
+inline NeuronStep advance(std::int32_t threshold, std::int32_t refractory, std::int32_t leak,
+                          std::int64_t input, std::int32_t& potential, std::int32_t& remaining) {
+    if (remaining > 0) {
+        --remaining;
+        return {};
+    }
+    const std::int64_t kept = std::max(0, potential - leak);
+    const std::int64_t u = std::max<std::int64_t>(0, kept + input);
+    if (u >= threshold) {
+        potential = 0;
+        remaining = refractory;
+        return {true, u};
+    }
+    potential = static_cast<std::int32_t>(u);
+    return {false, u};
+}
+```
+
+Riceve parametri, ingresso e stato di un neurone; aggiorna lo stato e dice se ha sparato. Tutta la regola di `MODEL.md` sta qui.
+
+Restituisce anche `u`, il potenziale raggiunto prima dell'azzeramento. Il motore non lo usa: serve al grafico, che altrimenti mostrerebbe 0 proprio nel momento dello spike.
+
+Potenziale e refrattarietà stanno in 32 bit, perché il primo resta sotto la soglia e la seconda ha un massimo di un milione. L'ingresso è a 64, perché somma molti pesi.
+
+### Gli spike in viaggio
+
+Il motore non tiene un elenco di spike in volo. Tiene, per ogni passo futuro e ogni neurone, **la somma dei pesi che arriveranno**. È corretto perché il modello somma comunque tutti gli ingressi di un passo prima di decidere.
+
+La tabella `arriving_` ha una riga per passo e una colonna per neurone. Le righe sono `slots_`, cioè il ritardo massimo più uno, e si riusano in cerchio: il passo `t` usa la riga `t % slots_`.
+
+Con ritardo massimo 3 le righe sono 4. Un neurone che spara al passo 10 ha riga corrente 10 % 4 = 2:
+
+| Ritardo | Arriva al passo | Riga |
+|---|---|---|
+| 1 | 11 | 3 |
+| 2 | 12 | 0 |
+| 3 | 13 | 1 |
+
+La memoria occupata è neuroni × (ritardo massimo + 1) × 8 byte. Con 10.000 neuroni e un ritardo massimo di 1.000 sono circa 80 MB, anche se quel ritardo lo ha una sinapsi sola.
+
+### Un passo: `Simulator::step`
+
+**1. Impulsi.** Gli stimoli del passo corrente si aggiungono agli impulsi manuali, si tolgono i doppioni e ognuno somma la soglia all'ingresso del suo neurone. Gli stimoli sono ordinati per tempo, quindi basta un indice che avanza, `nextPulse_`: non si cercano mai.
+
+**2. Decisione.** Per ogni neurone si chiama `advance`, e chi spara finisce in `spikes_`. L'elenco è in ordine crescente di indice senza bisogno di ordinarlo, e altre parti del codice ci fanno affidamento con ricerche binarie.
+
+**3. Pulizia.** La riga corrente torna a zero, pronta per il futuro.
+
+**4. Spedizione.** Solo per chi ha sparato:
+
+```cpp
+    for (const std::int32_t spike : spikes_) {
+        const auto from = static_cast<std::size_t>(spike);
+        for (std::size_t k = network_.firstSynapse[from]; k < network_.firstSynapse[from + 1]; ++k) {
+            std::size_t arrival = slot + static_cast<std::size_t>(network_.delay[k]);
+            if (arrival >= slots_) arrival -= slots_;
+            arriving_[arrival * count + static_cast<std::size_t>(network_.target[k])] +=
+                network_.weight[k];
+        }
+    }
+```
+
+Decisione e spedizione sono due cicli distinti. Il ritardo minimo è 1, quindi nessuno spike può influenzare il passo in cui nasce, e l'ordine in cui si visitano i neuroni non conta. È la base del determinismo, e lascia aperta la strada a un motore parallelo.
+
+### Quanto costa
+
+Un passo costa un'operazione per ogni neurone, più una per ogni sinapsi di chi ha sparato. Con 10.000 neuroni e 100.000 sinapsi il benchmark misura circa 6.500 passi al secondo su questo computer. La soglia sotto cui il test fallisce è 1.000.
+
+---
+
+## 5. Lo stato e le azioni
+
+### `AppState`
+
+Una `struct` con tutto ciò che il programma sa, in `src/app/state.h`:
+
+| Gruppo | Campi |
+|---|---|
+| Documento | `circuit`, `revision`, `selection`, `history`, `placing`, `nextId` |
+| File | `path`, `saved`, `modified` |
+| Richieste e domande | `message`, `leaving`, `opening`, `dialog`, `quit` |
+| Simulazione | `session`, `running`, `speed`, `pendingSteps` |
+| Vista | `camera`, `autoFit`, `fittedSize` |
+
+Alcuni meritano una spiegazione:
+
+- **`revision`** aumenta a ogni cambio del circuito. Chi conserva qualcosa di derivato, come la geometria, confronta il numero invece del circuito.
+- **`saved`** è una copia del circuito com'è nel file. `modified` è il confronto tra i due: se annulli fino a tornare alla versione salvata, il segno "modificato" sparisce da solo.
+- **`placing`** è il pezzo incollato che segue il cursore. Non fa ancora parte del circuito.
+- **`pendingSteps`** è la frazione di passo già trascorsa. Oltre a tenere il tempo, fa scorrere i puntini in modo continuo tra un passo e l'altro.
+
+### `Action`
+
+Un'azione è una piccola `struct` che dice che cosa vuole l'utente, con i dati necessari:
+
+```cpp
+struct AddNeuron { Hex position; bool connect; };
+struct SetThreshold { std::int32_t value; };
+struct Undo {};
+```
+
+Sono 45, riunite in un `std::variant` che si chiama `Action`. Il nome descrive l'**intenzione**, non il gesto: `DeleteSelection`, non "premuto Canc". Così menu, scorciatoie e test usano la stessa azione.
+
+### `update`
+
+```cpp
+void update(AppState& state, const Action& action) {
+    std::visit(
+        [&]<typename T>(const T& a) {
+            // An error stays visible until the user does something else.
+            if constexpr (!kMovesCamera<T>) state.message.clear();
+            apply(state, a);
+        },
+        action);
+}
+```
+
+Per ogni tipo di azione esiste una funzione `apply`, e `std::visit` chiama quella giusta. Se aggiungi un'azione all'elenco e dimentichi la sua `apply`, il programma non compila.
+
+Sono quasi tutte brevissime, perché il lavoro sta in poche funzioni comuni.
+
+### La strada di ogni modifica
+
+```
+apply ──► costruisce il circuito nuovo ──► change ──► replaceCircuit
+                                             │
+                                             └─ non valido: messaggio, nessun effetto
+```
+
+`change` è la porta d'ingresso delle modifiche annullabili:
+
+```cpp
+bool change(AppState& state, Circuit circuit) {
+    if (auto error = findError(circuit)) {
+        state.message = *error;
+        return false;
+    }
+    if (circuit == state.circuit) return true;
+    state.history.record(state.circuit);
+    replaceCircuit(state, std::move(circuit));
+    return true;
+}
+```
+
+Riceve il circuito **già modificato** e decide se accettarlo. Nessuna `apply` deve quindi controllare la validità o disfare un lavoro a metà: se il risultato non va bene, lo stato non è mai stato toccato.
+
+`replaceCircuit` mette il nuovo circuito al suo posto e aggiorna tutto ciò che ne dipende:
+
+```cpp
+void replaceCircuit(AppState& state, Circuit circuit) {
+    state.circuit = std::move(circuit);
+    ++state.revision;
+    state.modified = state.circuit != state.saved;
+    state.selection = restricted(state.selection, state.circuit);
+    state.autoFit = false;
+    Network network = compile(state.circuit);
+    if (network != state.session.simulator().network()) rewind(state, std::move(network));
+}
+```
+
+Le ultime due righe realizzano una regola della specifica senza casi particolari: se spostare o rinominare un neurone produce la stessa `Network`, la simulazione prosegue. Non c'è un elenco di modifiche "innocue" da tenere aggiornato.
+
+Annulla e ripeti chiamano `replaceCircuit` direttamente, perché scambiano versioni già valide e non devono registrarne altre.
+
+### Annulla
+
+`History` ha due pile di circuiti, passato e futuro. Annullare sposta il circuito attuale nel futuro e prende l'ultimo del passato; una modifica nuova svuota il futuro. Le copie sono al massimo 100.
+
+Un trascinamento o un valore digitato sono **un solo** annulla perché l'interfaccia emette una sola azione, alla fine del gesto.
+
+### Chiedere qualcosa al sistema
+
+`app` non può aprire una finestra dei file, perché non conosce il sistema. Allora la **chiede**, scrivendola nello stato:
+
+1. `Save` senza un nome imposta `state.dialog = FileDialog::Save`.
+2. `main` lo vede a fine fotogramma e chiama `platform::showFileDialog`.
+3. La risposta torna come azione: `SaveFile` con il percorso, oppure `CloseDialog`.
+
+Lo stesso schema regge la domanda "Salvare le modifiche?". `Leave` controlla se ci sono modifiche: se sì, imposta `state.leaving` e l'interfaccia mostra la domanda. Le risposte sono `Save`, `DiscardChanges` e `StayHere`. Se si sceglie di salvare, `write` completa il salvataggio e poi riprende l'operazione lasciata in sospeso.
+
+Il vantaggio è che un test può percorrere tutto questo senza aprire niente.
+
+---
+
+## 6. Le modifiche al circuito
+
+In `src/app/edit.h` ogni modifica è una **funzione pura**: riceve un circuito, ne restituisce uno nuovo, non tocca altro.
+
+```cpp
+Circuit withNeuron(const Circuit& circuit, std::int32_t id, Hex position, bool connect);
+Circuit withMove(const Circuit& circuit, const Selection& selection, Hex offset, bool connect);
+```
+
+Non controllano la validità: lo fa `change`.
+
+### Perché l'anteprima non può sbagliare
+
+Mentre trascini, `previewOf` in `src/ui/gestures.cpp` chiama `withMove` e disegna il risultato. Al rilascio, `apply` di `MoveSelection` chiama **la stessa** `withMove`. Anteprima e realtà non possono divergere, perché sono lo stesso calcolo. Se il risultato non è valido, l'anteprima è rossa, con lo stesso `findError` che poi lo rifiuterebbe.
+
+L'anteprima si conserva finché non cambiano posizione, selezione, circuito o Ctrl: con reti grandi rifarla a ogni fotogramma costerebbe troppo.
+
+### I contatti automatici
+
+`newContacts(before, after)` confronta il circuito prima e dopo un gesto e dice quali sinapsi devono nascere. Per ogni neurone nuovo o spostato guarda le sei posizioni vicine e salta:
+
+- quelle vuote;
+- le coppie già collegate, in qualunque verso;
+- le coppie che erano già vicine prima del gesto.
+
+L'ultima condizione conta quando si sposta un gruppo intero: i suoi neuroni restano vicini tra loro, ma non sono contatti nuovi. Se avevi eliminato una sinapsi tra due vicini, spostarli insieme non la fa ricomparire.
+
+Il verso lo dà `contactFlows` e dipende solo dalle posizioni, non dall'ordine in cui hai disegnato.
+
+### Incollare, duplicare, inserire
+
+Le tre operazioni differiscono solo per la provenienza del pezzo: appunti, selezione o file. Poi il percorso è lo stesso:
+
+1. `centered` sposta il pezzo in modo che il suo centro sia nell'origine;
+2. il pezzo resta in `state.placing` e segue il cursore;
+3. al clic, `withPiece` lo aggiunge assegnando **id nuovi** e traducendo le sinapsi interne.
+
+`withPiece` crea contatti tra il pezzo e il resto del circuito, ma non dentro il pezzo, che deve restare com'era.
+
+---
+
+## 7. La sessione: ricordare e tornare indietro
+
+`Simulator` sa solo andare avanti. `Session`, in `src/app/session.h`, gli sta attorno e aggiunge la memoria.
+
+### Che cosa ricorda
 
 | Campo | Contiene | Serve a |
 |---|---|---|
-| `recent_` | spike ancora in viaggio | disegnarli, spiegare le cause |
-| `steps_` | spike degli ultimi 10.000 passi circa | raster |
-| `snapshots_` | stato completo ogni 100 passi | grafico del potenziale |
+| `recent_` | gli spike degli ultimi passi, quanti il ritardo massimo più uno | disegnare gli spike in viaggio, spiegare le cause |
+| `steps_` | gli spike degli ultimi 10.000 passi, più un margine | raster |
+| `snapshots_` | potenziali e refrattarietà di tutti, ogni 100 passi | punto di partenza per il grafico |
+| `impulses_` | gli impulsi manuali, passo per passo | rifare la stessa simulazione |
+| `potentialBefore_` | i potenziali prima dell'ultimo passo | "Perché ha sparato" |
 
-### `drawUi` — `src/ui/ui.cpp`
+Gli spike sono pochi e si conservano. I potenziali di tutti i neuroni a ogni passo sarebbero troppi, quindi si ricalcolano quando servono. Per le reti enormi c'è anche un tetto di 20 milioni di spike memorizzati, circa 80 MB, oltre il quale si dimenticano i passi più vecchi.
 
-L'ordine dei pannelli conta: l'ispettore viene **prima** del canvas. Così un campo che stai scrivendo si conferma prima che il clic che lo abbandona arrivi al canvas.
+### Tornare a un passo
 
-### `frame` — `src/main.cpp`
+```cpp
+void Session::goTo(std::int64_t step) {
+    target_ = step;
+    if (step >= lastStep()) return;
+    simulator_ = Simulator(simulator_.network());
+    for (auto& spikes : recent_) spikes.clear();
+    potentialBefore_ = simulator_.potential();
+}
+```
 
-Un fotogramma: eventi, disegno, azioni, simulazione, schermo, finestre file. Se il programma si comporta in modo strano in generale, si parte da qui.
+Se la destinazione è nel passato, si ricomincia da zero con la stessa rete. `goTo` però non calcola: segna solo l'obiettivo. Finché `seeking()` è vero, chi usa la sessione chiama `step()`, che ripete anche gli impulsi manuali registrati. Il lavoro si può così dividere su più fotogrammi.
+
+Poiché il modello è deterministico, il risultato è identico alla prima volta. Il raster già noto **resta**: `steps_` cresce solo quando si calcola un passo mai visto. Per questo i passi successivi a quello scelto restano visibili, attenuati.
+
+### Gli impulsi manuali
+
+Un impulso dato dopo essere tornati indietro cambia il futuro. `pulse` cancella quindi ciò che si sapeva da quel passo in poi: spike, copie dello stato e impulsi successivi.
+
+### Il grafico del potenziale
+
+`trace` ricostruisce il potenziale di **un solo** neurone:
+
+1. parte dall'ultima copia dello stato prima dell'intervallo richiesto;
+2. raccoglie le sinapsi in arrivo su quel neurone;
+3. a ogni passo guarda in `steps_` chi aveva sparato `d` passi prima, somma i pesi e chiama `advance`.
+
+Non serve simulare la rete, perché gli spike degli altri sono già noti. E poiché usa la stessa `advance` del motore, il grafico non può raccontare una storia diversa.
+
+### Le cause
+
+`explain` fa lo stesso ragionamento per l'ultimo passo, ma conserva i singoli termini: potenziale rimasto, stimolo, e ogni spike arrivato con provenienza e peso. La loro somma è il totale mostrato nell'ispettore.
 
 ---
 
-## 7. Due percorsi da seguire col dito
+## 8. Il tempo reale
 
-Apri i file e segui: è il modo più veloce di prendere confidenza.
+`tick`, in `src/app/state.cpp`, trasforma i secondi in passi:
 
-### Cambi una soglia da 5 a 6 nell'ispettore
+```cpp
+    state.pendingSteps += std::min(seconds, 0.5) * state.speed;
+    while (state.pendingSteps >= 1) {
+        state.session.step();
+        state.pendingSteps -= 1;
+        if (Clock::now() >= deadline) {
+            // Too slow for this speed: drop the backlog instead of chasing it.
+            state.pendingSteps -= std::floor(state.pendingSteps);
+        }
+    }
+```
 
-| | Dove | Che cosa succede |
+A 10 passi al secondo e 60 fotogrammi, ogni fotogramma aggiunge circa 0,17: un passo ogni sei fotogrammi.
+
+Due protezioni:
+
+- **`std::min(seconds, 0.5)`**: dopo una lunga attesa, per esempio con una finestra dei file aperta, non si recuperano tutti i passi persi.
+- **La scadenza di 8 millisecondi**: se il calcolo non regge la velocità scelta, l'arretrato si butta. Senza, ogni fotogramma lento ne renderebbe più lento il successivo, fino a bloccare la finestra.
+
+A velocità massima si fanno passi finché non scade il tempo. Se la sessione sta tornando a un passo, `tick` completa prima quello.
+
+Il tempo reale influenza **quando** si calcola un passo, mai il suo risultato.
+
+---
+
+## 9. L'interfaccia
+
+### Come ragiona ImGui
+
+Nelle librerie tradizionali si crea un pulsante, lo si conserva e lo si aggiorna. In ImGui non esiste un oggetto pulsante: a ogni fotogramma si chiama una funzione che lo disegna e dice se è stato premuto.
+
+```cpp
+    if (button("Azzera", false, buttonWidth)) actions.push_back(Reset{});
+```
+
+Non c'è quindi nulla da tenere aggiornato: l'interfaccia è una funzione dello stato. È il motivo per cui l'architettura del capitolo 5 le si adatta bene.
+
+### La forma di ogni pannello
+
+```cpp
+void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions);
+void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions);
+void drawRaster(const AppState& state, UiState& ui, ActionQueue& actions);
+void drawInspector(const AppState& state, UiState& ui, ActionQueue& actions);
+```
+
+I tre parametri dicono tutto: stato in sola lettura, memoria privata dell'interfaccia, richieste in uscita.
+
+**`UiState`** contiene ciò che riguarda solo l'interfaccia: gesto in corso, testo che si sta scrivendo, posizione del raster, font, geometria calcolata. Per decidere dove mettere un dato nuovo: se perderlo cambierebbe il lavoro dell'utente, va in `AppState`; se è solo un gesto a metà, in `UiState`.
+
+`drawUi` divide la finestra e chiama i pannelli. L'ispettore viene **prima** del canvas: se stai scrivendo un valore e clicchi sul canvas, il campo si conferma prima che il clic cambi la selezione, altrimenti il valore finirebbe sul neurone sbagliato.
+
+### Il canvas
+
+`drawCanvas` procede in quest'ordine:
+
+1. ricalcola la geometria, se `revision` è cambiata;
+2. crea un pulsante invisibile grande quanto l'area, che dice se il mouse è lì;
+3. gestisce camera e gesti;
+4. disegna griglia, circuito, gesto in corso, messaggio e campo di ricerca.
+
+**Tre sistemi di coordinate.** Griglia (`Hex`, interi), piano (`Point`, in passi di griglia) e schermo (pixel). `toPlane` porta dalla griglia al piano, `nearestHex` fa il contrario. `Camera` ha un centro e una scala in pixel per passo; `View` aggiunge la posizione dell'area nella finestra. Per ingrandire verso il cursore, `zoomed` calcola quale punto del piano sta sotto il mouse e sposta il centro in modo che ci resti.
+
+### I gesti
+
+Un gesto occupa molti fotogrammi, quindi serve ricordare a che punto si è. `Gesture` è una piccola macchina a stati:
+
+```
+None ──premi──► Press ──sposti di 4 pixel──► Move     dal corpo di un neurone
+                  │                          Connect  dal bordo
+                  │                          Area     dal vuoto
+                  │                          Ignored  da una sinapsi
+                  └──rilasci──► clic: seleziona
+
+None ──doppio clic nel vuoto──► Create
+```
+
+Al rilascio, `release` traduce il gesto in una sola azione. Finché non rilasci, lo stato non cambia: `drawGesture` mostra soltanto l'anteprima. Rilasciare fuori dal canvas annulla, tranne per il rettangolo di selezione.
+
+Un pezzo da posare non segue questa strada: finché `state.placing` è presente, un clic significa sempre "posa qui".
+
+### Il disegno del circuito
+
+`CircuitView` disegna a strati: aloni di chi ha sparato, sinapsi, neuroni, spike in viaggio. L'ordine fa sì che un alone non nasconda una freccia.
+
+Ciò che è fuori vista si salta. Sotto una certa scala, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee semplici e i puntini spariscono.
+
+La posizione di uno spike in viaggio non è memorizzata. Si ricava da quanti passi fa è partito, più `pendingSteps`, diviso per il ritardo.
+
+### Il raster
+
+A ogni fotogramma `observed` decide quali righe mostrare. La vista segue la simulazione quando avanza, ma se scorri a mano resta dove l'hai messa finché il passo non cambia: se ne occupa `rasterFollowed`, che ricorda l'ultimo passo seguito.
+
+### L'ispettore
+
+`common` legge un campo da tutti gli elementi selezionati e restituisce il valore se è uguale per tutti, altrimenti niente, e il campo mostra "vari". Mentre scrivi, il testo sta in `UiState::editedText`. L'azione parte solo alla conferma, con Invio o lasciando il campo.
+
+---
+
+## 10. La geometria del canvas
+
+`src/ui/geometry.h` contiene funzioni pure che non disegnano. `shapeOf` calcola tutte le forme, `hitTest` dice che cosa c'è sotto un punto.
+
+### Coordinate esagonali
+
+Due coordinate, `q` lungo la riga e `r` verso il basso. Nel piano:
+
+```cpp
+Point toPlane(Hex hex) {
+    return {hex.q + hex.r / 2.0, hex.r * std::numbers::sqrt3 / 2.0};
+}
+```
+
+Ogni riga è spostata di mezzo passo rispetto alla precedente, e così ogni punto ha sei vicini a distanza 1.
+
+Il contrario, `nearestHex`, è meno ovvio: arrotondare `q` e `r` separatamente a volte sceglie l'esagono sbagliato. Si aggiunge una terza coordinata `s = −q − r`, si arrotondano tutte e tre, e quella con l'errore maggiore si ricalcola dalle altre due.
+
+### Da quale lato esce una sinapsi
+
+I sei lati sono numerati come `kNeighbours`: 0 è est, poi in senso orario. `sideTowards` sceglie il lato più rivolto verso il bersaglio, confrontando prodotti scalari **tra interi**: quando due lati sono equivalenti lo sono esattamente, e la scelta non dipende dagli arrotondamenti. Nei pareggi preferisce i lati più ripidi, poi quelli di destra.
+
+### Le curve
+
+Ogni sinapsi è una curva di Bézier cubica: parte perpendicolare al lato di uscita e arriva perpendicolare a quello di ingresso. Ci sono tre casi:
+
+- **contatto**, tra vicini: un segmento, disegnato come ponte;
+- **curva**, tra neuroni lontani;
+- **ciclo**, da un neurone a sé stesso: esce da un lato ed entra in quello accanto. Si calcola per ultimo, per scegliere due lati liberi.
+
+Se esiste anche la sinapsi opposta, le due si spostano ciascuna alla propria destra, come le corsie di una strada.
+
+La curva si ferma poco prima del bersaglio, per lasciare spazio alla freccia. `pointAlong` percorre la curva per **lunghezza** e non per parametro, così i puntini vanno a velocità costante.
+
+### Che cosa c'è sotto il mouse
+
+`hitTest` guarda prima i neuroni, poi le sinapsi. Un neurone ha due zone: il corpo, fino al 70% dal centro al lato, che serve a spostare, e il bordo, che serve a collegare. Per le sinapsi vince la più vicina entro 6 pixel; un rettangolo di ingombro scarta subito quelle lontane.
+
+---
+
+## 11. Leggere e scrivere i file
+
+`src/core/hxn.cpp` è l'unico file che conosce il JSON.
+
+**Lettura.** `parseHxn` lavora in tre tappe: il testo è JSON? ha la struttura prevista? il circuito è valido? L'ultima è sempre `findError`. La classe `Fields` legge i campi di un oggetto e ricorda **solo il primo errore**: dopo, ogni altra lettura non fa nulla. Il codice può così elencare i campi in sequenza senza un controllo dopo ogni riga.
+
+Il numero di versione si controlla prima dei campi, perché una versione futura potrebbe averne di diversi, e il messaggio giusto è "versione sconosciuta", non "campo sconosciuto".
+
+**Scrittura.** `formatHxn` compone il testo a mano invece di usare la libreria, per avere un elemento per riga e sempre lo stesso ordine. I file si confrontano bene con `git diff`.
+
+**Sicurezza.** `writeHxn` scrive un file temporaneo accanto a quello vero e poi lo rinomina. Se il disco si riempie a metà, il file precedente è intatto.
+
+**Appunti.** Copiare usa `formatHxn`, incollare `parseHxn`: non esiste un secondo formato.
+
+---
+
+## 12. Desktop e browser
+
+`src/platform.h` elenca ciò che `main` chiede al sistema. `src/desktop.cpp` e `src/browser.cpp` lo realizzano, e ogni compilazione ne include uno solo: non servono classi astratte né condizioni sparse nel codice.
+
+| Funzione | Desktop | Browser |
 |---|---|---|
-| 1 | `src/ui/inspector.cpp`, `integer<SetThreshold>` | scrivi 6 e premi Invio; `parseInteger` lo legge |
-| 2 | stesso punto | si accoda `SetThreshold{6}`; nulla è ancora cambiato |
-| 3 | `src/main.cpp`, `frame` | finito il disegno, `platform::perform` passa l'azione a `update` |
-| 4 | `src/app/state.cpp`, `update` | cancella il vecchio messaggio, chiama la `apply` giusta |
-| 5 | `apply` di `SetThreshold` | tramite `changeNeurons` modifica una **copia** del circuito |
-| 6 | `change` | `findError` approva, la versione vecchia va nella cronologia |
-| 7 | `replaceCircuit` | nuova revisione, ricompila: la rete è diversa, quindi `rewind` |
-| 8 | `src/ui/canvas.cpp`, `drawCanvas` | al fotogramma dopo la revisione è nuova, la geometria si ricalcola |
+| `prepareWindow` | chiede OpenGL 3.0 | chiede WebGL 2 |
+| `showFileDialog` | apre la finestra e aspetta | apre la scelta del file e torna subito |
+| `answers` | restituisce la risposta | restituisce ciò che è arrivato nel frattempo |
+| `perform` | chiama `update` | chiama `update`, e se è un salvataggio scarica il file |
+| `present` | mostra il fotogramma | niente: ci pensa il browser |
+| `run` | un ciclo `while` | affida `frame` alla pagina, e non ritorna |
 
-Se al punto 6 il valore non è valido, `change` scrive `state.message` e non cambia nulla: è la fascia rossa in alto.
+La differenza vera è che nel browser **tutto è asincrono**. L'architettura lo assorbe perché le risposte arrivano comunque come azioni, in un fotogramma qualunque.
 
-### Uno spike con ritardo 3
+I file nel browser passano da una memoria della pagina, `/files`. Quando ne scegli uno, il codice JavaScript lo copia lì e chiama `hexaxonFileChosen`, che accoda `OpenFile`. Da quel punto in poi il programma non sa di essere in un browser. Le funzioni JavaScript sono dentro `browser.cpp`, nei blocchi `EM_JS`.
 
-| Passo | `src/core/simulator.cpp`, `Simulator::step` |
+`belongsToBrowser` lascia al browser le scorciatoie che gli spettano, come F5 o Ctrl+T. **Se aggiungi una scorciatoia con Ctrl, la sua lettera va messa anche in `kOurs`**, altrimenti sul web non arriva all'app.
+
+---
+
+## 13. La compilazione
+
+`CMakeLists.txt` definisce i bersagli:
+
+```
+core ◄── app ◄── ui ◄── hexaxon
+                 │         │
+               imgui     imgui_glfw_opengl3, e nfd sul desktop
+```
+
+`core` e `app` non sono collegati a ImGui, quindi includerlo lì è un errore di compilazione. È così che la regola degli strati si fa rispettare da sola.
+
+- **Le librerie** sono in `cmake/dependencies.cmake`, a versione fissa, scaricate al primo configure.
+- **I font** diventano codice C durante la compilazione: un piccolo programma, `font_to_c`, li trasforma in un vettore di byte. L'eseguibile non deve quindi cercare file accanto a sé.
+- **I preset** sono `debug` (controlli di memoria, più lento), `release` e `web`. Ognuno ha la sua cartella in `build/`.
+- **Gli esempi**, nella versione web, sono incorporati nel file `.wasm`.
+
+Un file `.cpp` nuovo va aggiunto all'elenco della sua libreria: CMake non lo trova da solo.
+
+---
+
+## 14. I test
+
+Ogni strato ha il suo programma di test, collegato solo alla libreria che prova.
+
+| Programma | Metodo |
 |---|---|
-| 10 | `advance` risponde "spike"; il peso si somma nella riga che verrà letta al passo 13 |
-| 11, 12 | si leggono altre righe, il peso aspetta. Il canvas disegna lo spike a 1/3 e 2/3 della curva, usando `Session::firedBefore` |
-| 13 | la riga è quella corrente: il peso entra in `input[i]` e `advance` lo vede |
+| `core_tests` | esempi singoli, tracce di riferimento, proprietà su reti casuali |
+| `app_tests` | si inviano azioni e si guarda lo stato |
+| `composed_tests` | si costruiscono ordinamento e macchina di Turing e si provano su tutti gli ingressi |
+| `ui_tests` | si simulano mouse e tastiera, senza finestra |
+| `engine_benchmark` | misura la velocità, solo in `release` |
+
+**Le tracce di riferimento** in `tests/golden/` vengono da `tools/reference_model.py`, un'implementazione in Python scritta per essere evidente e non veloce. Il motore deve riprodurre spike, potenziali e refrattarietà a ogni passo. Se un giorno riscrivi il motore, è questo che ti dice se è ancora giusto.
+
+**I test dell'interfaccia** usano la classe `Screen`, in cima a `tests/ui/gestures_test.cpp`, con metodi come `click`, `drag` e `press`. ImGui funziona anche senza scheda grafica: basta non mandare il risultato allo schermo.
+
+**Le macchine composte** nascono in `tests/app/composed.cpp`, dove una classe `Editor` invia le stesse azioni dell'interfaccia. È anche un buon esempio di come costruire un circuito da programma.
 
 ---
 
-## 8. Le regole che non si vedono
+## 15. I limiti del progetto attuale
 
-Condizioni che il codice dà per vere. Romperne una provoca guasti lontani da dove hai toccato.
+Scelte ragionevoli oggi, che potrebbero diventare strette. Sapere dove sono evita di scoprirle per caso.
 
-1. **Solo `update`, `tick` e il codice che chiamano cambiano `AppState`.** L'interfaccia riceve lo stato `const`.
-2. **Il simulatore riceve solo circuiti validi.** `compile` non controlla.
-3. **Indice ≠ id.** Selezione e sinapsi usano id; motore, raster e geometria usano indici.
-4. **`simulator().spikes()` è in ordine crescente.** Diverse funzioni ci fanno una ricerca binaria.
-5. **Ogni cambio di circuito aumenta `state.revision`.** La geometria e le anteprime si ricalcolano solo per questo.
-6. **Le sinapsi nuove si aggiungono in fondo.** L'anteprima capisce quali sono nuove dalla posizione.
-7. **`core` non usa virgola mobile**, tranne per le coordinate. È ciò che rende i risultati identici ovunque.
-8. **`frame` non aspetta mai**, tranne le finestre file sul desktop. Nel browser un'attesa bloccherebbe la scheda.
-9. **Gli id non si riusano** finché il circuito resta aperto. Li distribuisce `state.nextId`.
-10. **`tests/golden/` ed `examples/` non si modificano per far passare un test.** Se una traccia non torna, il sospettato è il codice.
+| Limite | Perché è così | Quando peserebbe | Da dove si comincerebbe |
+|---|---|---|---|
+| Un solo thread, sulla CPU | basta con ampio margine | reti molto oltre 10.000 neuroni | sostituire `Simulator`, lasciando `Network` com'è |
+| Annulla copia tutto | impossibile sbagliare | con 100.000 sinapsi ogni copia pesa circa 2,5 MB, 100 copie circa 250 | abbassare `kLimit`, o condividere le parti uguali |
+| Ogni modifica ricompila tutta la rete | niente aggiornamenti parziali da mantenere | editing di reti enormi | `replaceCircuit` |
+| Tornare indietro riparte da zero | usa solo il determinismo | simulazioni di milioni di passi | aggiungere gli spike in viaggio alle copie di `snapshots_` |
+| Memoria proporzionale al ritardo massimo | accesso immediato | molti neuroni e un ritardo lunghissimo | `arriving_` |
+| `hitTest` scorre tutti gli elementi | poche migliaia sono istantanee | reti enormi | una griglia di ricerca in `CircuitShape` |
+| I moduli inseriti diventano neuroni sciolti | formato e motore restano semplici | circuiti con molti livelli | formato dei file e `Circuit`: è un cambiamento grande |
 
----
-
-## 9. Cose che sembrano sbagliate e non lo sono
-
-- **Il buffer degli spike ha una riga in più del necessario.** Basterebbe il ritardo massimo, perché la riga corrente viene azzerata prima di spedire gli spike nuovi. Il `+ 1` è un margine: toglierlo non fa fallire nessun test, e non è un buco nei test.
-- **Annulla copia tutto il circuito.** È voluto: vedi la decisione 2 in `ARCHITECTURE.md`.
-- **Un'altra azione cancella il messaggio d'errore.** `update` lo azzera a ogni azione che non riguarda la camera.
-- **`src/lsan_suppressions.cpp` ignora alcune perdite di memoria.** Sono di librerie di sistema; quelle del progetto vengono ancora segnalate.
-- **A velocità massima il contatore salta.** Il motore fa molti passi per fotogramma e se ne vede solo l'ultimo.
-- **Dopo una pausa lunga la simulazione non recupera.** `tick` limita il tempo trascorso a mezzo secondo.
-- **Il `Network` si ricompila anche spostando un neurone.** Il confronto con la rete precedente serve proprio a scoprire che non è cambiato nulla.
+La separazione tra `Circuit`, `Network` e `Simulator` è ciò che rende affrontabile il primo: un motore nuovo, anche su GPU, riceverebbe una `Network` e dovrebbe solo riprodurre le tracce.
 
 ---
 
-## 10. Guasti che vengono da fuori
+## 16. Aggiungere una funzione, dall'inizio alla fine
 
-Il codice non cambia, il sistema sì. Su una distribuzione ad aggiornamento continuo sono i guasti più probabili.
+Un esempio completo, su qualcosa che oggi **non c'è**: "Seleziona tutto" con Ctrl+A. Tocca ogni strato una volta, ed è un buon primo esercizio.
 
-### Come riconoscerli
+**1. L'azione**, in `src/app/state.h`, vicino alle altre della selezione. Va aggiunta anche all'elenco `Action`:
 
-Se `git status` è pulito e prima compilava, prova da zero in una cartella separata, senza toccare quella che hai:
-
-```
-git clone . /tmp/hexaxon-prova && cd /tmp/hexaxon-prova
-cmake --preset debug && cmake --build --preset debug && ctest --preset debug
+```cpp
+struct SelectAll {};
 ```
 
-Se lì funziona, il problema è la cartella `build/`: è tutta rigenerabile e si può cancellare. Se fallisce anche lì, è cambiato il sistema.
+A questo punto il programma non compila: manca la sua `apply`.
 
-### I casi tipici
+**2. Il significato**, in `src/app/state.cpp`:
 
-| Sintomo | Causa probabile | Rimedio |
-|---|---|---|
-| Errori in `build/.../_deps/` | compilatore più nuovo di una libreria | aggiornare la versione di quella libreria in `cmake/dependencies.cmake` |
-| Avvisi nuovi in `src/` | compilatore più severo | non bloccano la compilazione; leggili, a volte hanno ragione |
-| Il configure fallisce scaricando | manca la rete, o il sito non risponde | riprovare; dopo la prima volta non serve più |
-| `Could NOT find OpenGL`, o manca un header di sistema | pacchetto di sviluppo rimosso | installare il pacchetto indicato |
-| La finestra non si apre, `GLFW error` | driver grafico o sessione | provare `LIBGL_ALWAYS_SOFTWARE=1 ./build/release/hexaxon`: se così va, è il driver |
-| "finestra dei file non disponibile" | manca `xdg-desktop-portal` o il suo componente grafico | installarlo; il resto dell'app funziona comunque |
-| `emcmake` non trovato | `PATH` | aprire un terminale nuovo |
-| La versione web non si compila più | Emscripten aggiornato, e con lui GLFW per il browser | leggere il primo errore; il codice coinvolto è solo `src/browser.cpp` |
-| La pagina mostra una versione vecchia | copia conservata dal browser | ricaricare con Ctrl+Maiusc+R |
-| La pagina non si avvia se aperta con doppio clic sul file | alcuni browser non caricano WebAssembly da disco; Firefox 162 lo fa | servirla con `python3 -m http.server -d build/web/site` |
-
-### Aggiornare una libreria
-
-1. **Una alla volta**, partendo da test verdi.
-2. Cambia `GIT_TAG` in `cmake/dependencies.cmake`.
-3. Ricompila e prova `debug`, `release` e `web`.
-4. Per ImGui e GLFW apri anche l'app: i test non vedono i pixel.
-5. Aggiorna il numero di versione in `ARCHITECTURE.md`.
-
-Le versioni sono fissate apposta: finché non le tocchi, le librerie non cambiano da sole. Fa eccezione GLFW per il browser, che arriva con Emscripten.
-
----
-
-## 11. Ricette per le modifiche
-
-Prima di tutto: test verdi e un commit pulito. Per un errore, **scrivi prima il test che fallisce**: dimostra che hai capito il guasto, e che dopo è davvero riparato.
-
-### Correggere un errore
-
-1. Riproducilo con il circuito più piccolo possibile.
-2. Scrivi un test nel gruppo giusto. Un buon modello è `tests/app/state_test.cpp`: carica un file, manda azioni, controlla lo stato.
-3. Guardalo fallire **per il motivo che ti aspetti**.
-4. Correggi, e riesegui **tutti** i test.
-
-### Aggiungere un comando
-
-1. Una `struct` in `src/app/state.h`, e il suo nome nell'elenco `Action`.
-2. Una `apply` in `src/app/state.cpp`. Se modifica il circuito, deve passare da `change`.
-3. Un test in `tests/app/`.
-4. Il modo di chiamarlo: `handleShortcuts` in `src/ui/ui.cpp`, `drawMenus` in `src/ui/toolbar.cpp`.
-5. Una riga in `SPEC.md`.
-
-`ReverseSelection` è un esempio completo e corto: cercalo con `grep -rn ReverseSelection src`.
-
-### Aggiungere un parametro al neurone
-
-È la modifica che tocca più cose. `refractory` è la traccia da seguire: `grep -rln refractory src tools docs` elenca tutti i posti.
-
-1. `docs/MODEL.md` e `tools/reference_model.py`: prima la definizione.
-2. `src/core/circuit.h` e `circuit.cpp`: il campo, il default, l'intervallo valido.
-3. `src/core/hxn.cpp`: lettura, scrittura, campi ammessi.
-4. `src/core/network.h` e `network.cpp`: il vettore, e la sua compilazione.
-5. `src/core/simulator.h`: `advance`.
-6. `src/app/session.cpp`: `trace` ed `explain`, se il parametro cambia il potenziale.
-7. `src/app/state.*` e `src/ui/inspector.cpp`: l'azione e il campo.
-8. Rigenerare le tracce, e **guardare la differenza** prima di accettarla.
-
-Cambia anche il formato dei file, quindi va deciso che fare con quelli già salvati: il numero `version` esiste per questo.
-
-### Cambiare colori, misure o testi
-
-I colori sono in `src/ui/panels.h`, le misure del raster in cima a `src/ui/raster.cpp`, quelle dei neuroni in `src/ui/geometry.h`. I testi stanno dove vengono usati. Cambiando la disposizione dei pannelli i test in `tests/ui/gestures_test.cpp` possono fallire anche se tutto è giusto, perché cliccano in punti precisi: le coordinate sono nella classe `Screen`, in cima al file.
-
-### Cambiare la macchina di Turing o la rete di ordinamento
-
-Si modifica `tests/app/composed.cpp`, non il file `.hxn`. Poi:
-
-```
-cmake --build --preset release && ./build/release/tests/compose_examples
-ctest --preset release
+```cpp
+void apply(AppState& state, const SelectAll&) {
+    state.selection = {};
+    for (const Neuron& n : state.circuit.neurons) state.selection.neurons.insert(n.id);
+}
 ```
 
----
+Non modifica il circuito, quindi non passa da `change` e non si annulla.
 
-## 12. Chiedere aiuto bene
+**3. Il test**, in `tests/app/state_test.cpp`:
 
-Che tu chieda a una persona o a un assistente, queste informazioni risparmiano la maggior parte delle domande:
+```cpp
+TEST_CASE("select all takes every neuron") {
+    AppState state;
+    update(state, AddNeuron{{0, 0}, false});
+    update(state, AddNeuron{{3, 0}, false});
+    update(state, SelectAll{});
+    CHECK(state.selection.neurons.size() == 2);
+}
+```
 
-1. **Che cosa hai fatto**, passo per passo, e il file `.hxn` se c'entra.
-2. **Che cosa ti aspettavi** e **che cosa è successo**.
-3. **Il primo errore**, copiato per intero.
-4. `git log --oneline -3` e `git status`.
-5. L'esito di `ctest --preset debug`.
-6. Se prima funzionava, e che cosa è cambiato da allora: il codice o il sistema.
+**4. Il tasto**, in `handleShortcuts`, `src/ui/ui.cpp`:
 
-A un assistente conviene far leggere `CLAUDE.md`, che contiene le regole del progetto, e chiedere **prima la causa e poi la correzione**. Diffida di una correzione che:
+```cpp
+    on(ImGuiMod_Ctrl | ImGuiKey_A, SelectAll{});
+```
 
-- modifica un test o una traccia golden per farli passare;
-- aggiunge un controllo "per sicurezza" senza spiegare come si arrivi a quel caso;
-- tocca molti file per un sintomo solo.
+Dentro un campo di testo Ctrl+A continua a selezionare il testo, perché `handleShortcuts` si ferma se si sta scrivendo. La lettera A è già in `kOurs`, quindi funziona anche nel browser.
+
+**5. La specifica**: una riga in `docs/SPEC.md`.
+
+Per i casi più complessi, come un parametro nuovo del neurone, la sequenza dei passi è nel capitolo 11 della [guida ai guasti](GUASTI.md#11-ricette-per-le-modifiche).
+
+### Tre domande prima di scrivere codice
+
+1. **Cambia il calcolo?** Allora si parte da `MODEL.md` e dal modello in Python, non dal C++.
+2. **Cambia ciò che si salva?** Allora riguarda anche il formato dei file e quelli già esistenti.
+3. **È solo un modo nuovo di fare cose già possibili?** Allora basta l'interfaccia, e forse un'azione che esiste già.

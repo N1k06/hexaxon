@@ -2,7 +2,7 @@
 
 Questa guida spiega come funziona Hexaxon, dal singolo neurone fino al codice. È scritta per essere letta in ordine, con l'app aperta accanto.
 
-Se invece qualcosa si è rotto e devi capire dove, vai al [manuale tecnico](MANUALE_TECNICO.md).
+Per lo sviluppo c'è il [manuale tecnico](MANUALE_TECNICO.md), che spiega il codice in dettaglio. Se qualcosa si è rotto, c'è la [guida ai guasti](GUASTI.md).
 
 Non sostituisce gli altri documenti. Se qualcosa non coincide, valgono loro: `MODEL.md` per il comportamento delle reti, `SPEC.md` per l'interfaccia e i file, `ARCHITECTURE.md` per la struttura del codice.
 
