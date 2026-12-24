@@ -111,4 +111,4 @@ Estensione `.hxn`, JSON leggibile. Esempi in `examples/`.
 
 ## Fuori dalla 1.0
 
-Apprendimento e plasticità, induzione automatica di circuiti, GPU, moduli gerarchici, versione web, percorsi delle sinapsi disegnati a mano, plugin, scripting, temi. Le idee rimandate stanno in fondo a `ROADMAP.md`.
+Apprendimento e plasticità, induzione automatica di circuiti, GPU, moduli gerarchici, percorsi delle sinapsi disegnati a mano, plugin, scripting, temi. Le idee rimandate stanno in fondo a `ROADMAP.md`.

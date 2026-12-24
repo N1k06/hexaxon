@@ -10,6 +10,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 | 3 Disegnare | si costruisce, si corregge e si salva un circuito | completata |
 | 4 Capire | si vede nel tempo che cosa è successo e perché | completata |
 | 5 Comporre | si assembla la macchina di Turing: **1.0** | completata |
+| 6 Nel browser | la stessa applicazione gira in una pagina web | da fare |
 
 **Come si chiude una fase.** Tutte le caselle spuntate, test verdi, prova manuale fatta da Nicola. Poi si aggiorna la tabella. Le idee nate per strada vanno nel parcheggio in fondo, non nella fase in corso.
 
@@ -80,6 +81,21 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 
 **Prova:** la macchina di Turing si ferma con il nastro invertito, su più nastri iniziali.
 
+## Fase 6: Nel browser
+
+Firefox e Chromium recenti, solo su computer: niente telefoni e gesti touch. La pagina si prova su `localhost`; pubblicarla è fuori dalla fase.
+
+- [ ] Preset `web` con Emscripten: gli stessi sorgenti producono una pagina statica
+- [ ] I test di `core`, `app` e circuiti composti passano anche in WebAssembly, con le stesse tracce golden
+- [ ] La pagina disegna con WebGL 2 e segue dimensione e scala della finestra
+- [ ] Apri e Inserisci leggono un file scelto dall'utente; Salva lo scarica
+- [ ] Copia e incolla con gli appunti del browser, anche verso l'app desktop
+- [ ] Scorciatoie: quelle del browser non interferiscono; avviso se si chiude la scheda con modifiche non salvate
+- [ ] Menu "Esempi", solo nel web, con i nove circuiti inclusi nella pagina
+- [ ] Misura con 10.000 neuroni e 100.000 sinapsi: si scrive il risultato, senza un minimo da raggiungere
+
+**Prova:** in Firefox si apre `turing` dal menu, si cambia il nastro e la macchina si ferma con il nastro invertito. Poi si salva il file e lo si riapre nell'app desktop.
+
 ---
 
 ## Parcheggio
@@ -88,7 +104,6 @@ Idee valide, fuori dalle fasi. Una rientra solo quando c'è un motivo concreto s
 
 | Idea | Rientra quando |
 |---|---|
-| Versione web (Emscripten, WebGL 2) | la 1.0 è chiusa. È la prima candidata |
 | Moduli riutilizzabili con ingressi e uscite | la fase 5 dimostra che il copia-incolla non basta |
 | Motore su GPU | esiste una rete reale troppo lenta su CPU |
 | Induzione di un circuito da un raster obiettivo | la 1.0 è chiusa: è ricerca, conviene un programma a parte che usa `core` |
