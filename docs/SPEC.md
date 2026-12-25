@@ -46,7 +46,7 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 |---|---|
 | doppio clic su un punto vuoto | crea un neurone |
 | doppio clic su un neurone | lo seleziona e gli manda un impulso, come `S` |
-| trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1 |
+| trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1. Il bordo è la metà esterna del neurone più una striscia attorno; si illumina quando il mouse ci passa |
 | lo stesso con Alt | crea una sinapsi inibitoria di peso −1 |
 | clic, Shift+clic, rettangolo dal vuoto | seleziona |
 | trascinare il corpo di un neurone | sposta la selezione, agganciata ai punti; se il neurone non è selezionato, prima seleziona solo lui. Durante il gesto i neuroni e le loro sinapsi si vedono già nel posto nuovo, con il contorno rosso se è occupato |

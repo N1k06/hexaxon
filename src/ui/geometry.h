@@ -82,7 +82,14 @@ struct Hit {
     bool onNeuron() const { return kind == Kind::Body || kind == Kind::Border; }
 };
 
-// Neurons come before synapses. `tolerance` is the reach around a curve.
+// The outer half of a neuron is border, and so is a strip outside it.
+inline constexpr double kBorderOutside = 0.08;
+
+// The neuron under a point, or within `outside` from its sides.
+Hit hitNeuron(const CircuitShape& shape, Point point, double outside);
+
+// Neurons come before synapses, and these before the strip around a neuron.
+// `tolerance` is the reach around a curve.
 Hit hitTest(const CircuitShape& shape, Point point, double tolerance);
 
 }  // namespace hexaxon

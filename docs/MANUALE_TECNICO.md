@@ -589,7 +589,7 @@ La curva si ferma poco prima del bersaglio, per lasciare spazio alla freccia. `p
 
 ### Che cosa c'è sotto il mouse
 
-`hitTest` guarda prima i neuroni, poi le sinapsi. Un neurone ha due zone: il corpo, fino al 70% dal centro al lato, che serve a spostare, e il bordo, che serve a collegare. Per le sinapsi vince la più vicina entro 6 pixel; un rettangolo di ingombro scarta subito quelle lontane.
+`hitTest` guarda prima i neuroni, poi le sinapsi, poi una striscia attorno ai neuroni. Un neurone ha due zone: il corpo, fino a metà tra il centro e il lato, che serve a spostare, e il bordo, che serve a collegare e comprende la striscia esterna. La striscia viene per ultima perché le sinapsi partono proprio da lì e devono restare facili da selezionare. Mentre si collega contano solo i neuroni, quindi si usa `hitNeuron`. Per le sinapsi vince la più vicina entro 6 pixel; un rettangolo di ingombro scarta subito quelle lontane.
 
 ---
 

@@ -6,6 +6,7 @@
 #include <imgui.h>
 
 #include "core/hxn.h"
+#include "ui/panels.h"
 #include "ui/ui.h"
 
 using namespace hexaxon;
@@ -107,6 +108,17 @@ public:
     }
 
     int rasterRow() const { return ui_.rasterRow; }
+
+    // Whether the last frame drew the outline of a neuron ready to be connected.
+    bool highlights(Hex h, ImU32 color = color::kExcites) const {
+        const ImVec2 corner = at(hexagon(toPlane(h), kApothem)[0]);
+        for (const ImDrawList* list : ImGui::GetDrawData()->CmdLists) {
+            for (const ImDrawVert& v : list->VtxBuffer) {
+                if (v.col == color && std::hypot(v.pos.x - corner.x, v.pos.y - corner.y) < 4) return true;
+            }
+        }
+        return false;
+    }
 
     // Whether the last frame drew a neuron there: looks for its top corner.
     bool showsNeuron(Hex h) const {
@@ -212,6 +224,39 @@ TEST_CASE("dragging the body moves the selection, in one undo") {
     s.drag(s.at(Hex{3, 0}), s.at(Hex{3, 2}));
     CHECK(s.state.circuit.neurons[0].position == Hex{0, 2});
     CHECK(s.state.circuit.neurons[1].position == Hex{3, 2});
+}
+
+TEST_CASE("the border is wide, reaches outside and lights up") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    s.doubleClick(s.at(Hex{3, 0}));
+    s.moveTo(s.at(Hex{0, 0}));
+    CHECK_FALSE(s.highlights({0, 0}));
+    for (const double x : {0.2, 0.33, 0.41}) {
+        CAPTURE(x);
+        s.moveTo(s.at(Point{x, 0}));
+        CHECK(s.highlights({0, 0}));
+        CHECK_FALSE(s.highlights({3, 0}));
+    }
+    s.hold(ImGuiMod_Alt, true);  // it would inhibit
+    s.frames();
+    CHECK(s.highlights({0, 0}, color::kInhibits));
+    s.hold(ImGuiMod_Alt, false);
+    s.moveTo(s.at(Point{0.47, 0}));
+    CHECK_FALSE(s.highlights({0, 0}));
+
+    s.drag(s.at(Point{0.2, 0}), s.at(Point{2.6, 0}));  // both ends off the hexagon's edge
+    CHECK(synapses(s) == std::vector<Synapse>{{1, 2, 1, 1}});
+    s.drag(s.at(Point{3.41, 0}), s.at(Point{0, 0.41}));
+    CHECK(synapses(s) == std::vector<Synapse>{{1, 2, 1, 1}, {2, 1, 1, 1}});
+
+    // Synapses come before the part outside: they stay easy to select.
+    s.click(s.at(Point{0.41, 0.09}));
+    CHECK(s.state.selection == Selection{{}, {{1, 2}}});
+    // But not while connecting: the neuron is what matters.
+    s.doubleClick(s.at(Hex{0, 2}));
+    s.drag(s.border({0, 2}), s.at(Point{0.41, 0.09}));
+    CHECK(synapses(s).back() == Synapse{3, 1, 1, 1});
 }
 
 TEST_CASE("double click on a neuron sends it an impulse") {

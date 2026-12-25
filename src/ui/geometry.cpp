@@ -153,8 +153,8 @@ Point pointAlong(const SynapseShape& shape, double fraction) {
     return {c.x + d.x * cos - d.y * sin, c.y + d.x * sin + d.y * cos};
 }
 
-Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
-    constexpr double kBodyPart = 0.7;  // of the apothem; the rest is border
+Hit hitNeuron(const CircuitShape& shape, Point point, double outside) {
+    constexpr double kBodyPart = 0.5;  // of the apothem; the rest is border
     for (std::size_t i = 0; i < shape.centers.size(); ++i) {
         const Point c = shape.centers[i];
         if (distance(c, point) > 2 * kApothem) continue;
@@ -164,8 +164,13 @@ Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
             reach = std::max(reach, (point.x - c.x) * n.x + (point.y - c.y) * n.y);
         }
         if (reach <= kBodyPart * kApothem) return {Hit::Kind::Body, i};
-        if (reach <= kApothem) return {Hit::Kind::Border, i};
+        if (reach <= kApothem + outside) return {Hit::Kind::Border, i};
     }
+    return {};
+}
+
+Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
+    if (const Hit hit = hitNeuron(shape, point, 0); hit.onNeuron()) return hit;
 
     Hit best;
     double bestDistance = INFINITY;
@@ -188,7 +193,7 @@ Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
             bestDistance = d;
         }
     }
-    return best;
+    return best.kind == Hit::Kind::Nothing ? hitNeuron(shape, point, kBorderOutside) : best;
 }
 
 CircuitShape shapeOf(const Circuit& circuit) {

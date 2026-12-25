@@ -56,6 +56,7 @@ void startDrag(const AppState& state, Gesture& gesture, ActionQueue& actions) {
     }
 }
 
+// `under` is the neuron under the mouse, if any.
 void release(const AppState& state, const Gesture& gesture, const Hit& under, Point mouse,
              ActionQueue& actions) {
     const ImGuiIO& io = ImGui::GetIO();
@@ -192,7 +193,7 @@ void drawPreview(const AppState& state, const UiState::Preview& preview, const V
 void drawFutureSynapse(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList) {
     const ImU32 color = ImGui::GetIO().KeyAlt ? color::kInhibits : color::kExcites;
     const Point mouse = mousePoint(view);
-    const Hit under = hitTest(ui.shape, mouse, 0);
+    const Hit under = hitNeuron(ui.shape, mouse, kBorderOutside);
     const Point source = ui.shape.centers[ui.gesture.hit.index];
     const double length = std::hypot(mouse.x - source.x, mouse.y - source.y);
     if (length > kApothem) {
@@ -204,6 +205,21 @@ void drawFutureSynapse(const AppState& state, const UiState& ui, const View& vie
     if (under.onNeuron() && (under.index != ui.gesture.hit.index || ui.gesture.leftHome)) {
         drawOutline(view, drawList, state.circuit.neurons[under.index].position, color, 3.5f);
     }
+}
+
+// Tells, before pressing, that dragging from here connects instead of moving.
+void drawConnectable(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList) {
+    Hit hit = ui.gesture.hit;
+    if (ui.gesture.kind == Gesture::Kind::None) {
+        if (!ImGui::IsWindowHovered() || !contains(view, ImGui::GetIO().MousePos) ||
+            ImGui::IsKeyDown(ImGuiKey_Space)) {
+            return;
+        }
+        hit = hitTest(ui.shape, mousePoint(view), kPickDistance / view.camera.scale);
+    }
+    if (hit.kind != Hit::Kind::Border) return;
+    drawOutline(view, drawList, state.circuit.neurons[hit.index].position,
+                ImGui::GetIO().KeyAlt ? color::kInhibits : color::kExcites, 3.5f);
 }
 
 }  // namespace
@@ -253,13 +269,13 @@ void handleGestures(const AppState& state, UiState& ui, const View& view, Action
         startDrag(state, gesture, actions);
     }
     if (gesture.kind == Gesture::Kind::Connect && !gesture.leftHome) {
-        const Hit hit = under();
+        const Hit hit = hitNeuron(ui.shape, mouse, kBorderOutside);
         gesture.leftHome = !hit.onNeuron() || hit.index != gesture.hit.index;
     }
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
         // Releasing outside the canvas cancels, except for a rectangle.
         if (contains(view, ImGui::GetIO().MousePos) || gesture.kind == Gesture::Kind::Area) {
-            release(state, gesture, under(), mouse, actions);
+            release(state, gesture, hitNeuron(ui.shape, mouse, kBorderOutside), mouse, actions);
             // This frame is drawn before the action is applied: it must not
             // show the old places again.
             const Hex offset = dragOffset(gesture, mouse);
@@ -291,6 +307,8 @@ void drawGesture(const AppState& state, UiState& ui, const View& view, ImDrawLis
         return;
     }
     switch (ui.gesture.kind) {
+        case Gesture::Kind::None:
+        case Gesture::Kind::Press: drawConnectable(state, ui, view, drawList); break;
         case Gesture::Kind::Move:
             if (const Hex offset = dragOffset(ui.gesture, mouse); offset != Hex{}) {
                 drawPreview(state, previewOf(state, ui, Gesture::Kind::Move, offset, connect), view, drawList);
@@ -299,7 +317,10 @@ void drawGesture(const AppState& state, UiState& ui, const View& view, ImDrawLis
         case Gesture::Kind::Create:
             drawPreview(state, previewOf(state, ui, Gesture::Kind::Create, nearestHex(mouse), connect), view, drawList);
             break;
-        case Gesture::Kind::Connect: drawFutureSynapse(state, ui, view, drawList); break;
+        case Gesture::Kind::Connect:
+            drawConnectable(state, ui, view, drawList);
+            drawFutureSynapse(state, ui, view, drawList);
+            break;
         case Gesture::Kind::Area: {
             const ImVec2 a = view.toScreen(ui.gesture.start);
             const ImVec2 b = ImGui::GetIO().MousePos;
