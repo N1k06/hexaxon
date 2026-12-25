@@ -122,3 +122,4 @@ Idee valide, fuori dalle fasi. Una rientra solo quando c'è un motivo concreto s
 | Verifica formale: "`out` spara sempre se…" | la 1.0 è chiusa. Possibile perché le reti sono automi finiti |
 | Importazione dei vecchi file `.xgr` di eveNNt | si ritrovano file che vale la pena recuperare |
 | Percorsi delle sinapsi lungo la griglia | i circuiti della fase 5 risultano illeggibili |
+| Interfaccia e README in inglese | si decide di farlo conoscere fuori dall'Italia, per esempio con un articolo o su Hacker News |
