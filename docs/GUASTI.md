@@ -356,7 +356,7 @@ La storia ha tre memorie con scopi diversi:
 
 | Campo | Contiene | Serve a |
 |---|---|---|
-| `recent_` | spike ancora in viaggio | disegnarli, spiegare le cause |
+| `recent_` | spike ancora in viaggio | illuminare le sinapsi, spiegare le cause |
 | `steps_` | spike degli ultimi 10.000 passi circa | raster |
 | `snapshots_` | stato completo ogni 100 passi | grafico del potenziale |
 
@@ -394,7 +394,7 @@ Se al punto 6 il valore non è valido, `change` scrive `state.message` e non cam
 | Passo | `src/core/simulator.cpp`, `Simulator::step` |
 |---|---|
 | 10 | `advance` risponde "spike"; il peso si somma nella riga che verrà letta al passo 13 |
-| 11, 12 | si leggono altre righe, il peso aspetta. Il canvas disegna lo spike a 1/3 e 2/3 della curva, usando `Session::firedBefore` |
+| 11, 12 | si leggono altre righe, il peso aspetta. Il canvas tiene accesa la sinapsi, usando `Session::sinceSpike` |
 | 13 | la riga è quella corrente: il peso entra in `input[i]` e `advance` lo vede |
 
 ---

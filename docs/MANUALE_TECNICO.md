@@ -257,7 +257,7 @@ Alcuni meritano una spiegazione:
 - **`revision`** aumenta a ogni cambio del circuito. Chi conserva qualcosa di derivato, come la geometria, confronta il numero invece del circuito.
 - **`saved`** è una copia del circuito com'è nel file. `modified` è il confronto tra i due: se annulli fino a tornare alla versione salvata, il segno "modificato" sparisce da solo.
 - **`placing`** è il pezzo incollato che segue il cursore. Non fa ancora parte del circuito.
-- **`pendingSteps`** è la frazione di passo già trascorsa. Oltre a tenere il tempo, fa scorrere i puntini in modo continuo tra un passo e l'altro.
+- **`pendingSteps`** è la frazione di passo già trascorsa. Serve solo a tenere il tempo: il disegno cambia da un passo all'altro, non nel mezzo.
 
 ### `Action`
 
@@ -405,7 +405,7 @@ Le tre operazioni differiscono solo per la provenienza del pezzo: appunti, selez
 
 | Campo | Contiene | Serve a |
 |---|---|---|
-| `recent_` | gli spike degli ultimi passi, quanti il ritardo massimo più uno | disegnare gli spike in viaggio, spiegare le cause |
+| `recent_` | gli spike degli ultimi passi, quanti il ritardo massimo più uno | illuminare neuroni e sinapsi, spiegare le cause |
 | `steps_` | gli spike degli ultimi 10.000 passi, più un margine | raster |
 | `snapshots_` | potenziali e refrattarietà di tutti, ogni 100 passi | punto di partenza per il grafico |
 | `impulses_` | gli impulsi manuali, passo per passo | rifare la stessa simulazione |
@@ -537,11 +537,11 @@ Un pezzo da posare non segue questa strada: finché `state.placing` è presente,
 
 ### Il disegno del circuito
 
-`CircuitView` disegna a strati: aloni di chi ha sparato, sinapsi, neuroni, spike in viaggio. L'ordine fa sì che un alone non nasconda una freccia.
+`CircuitView` disegna a strati: prima le sinapsi, poi i neuroni.
 
-Ciò che è fuori vista si salta. Sotto una certa scala, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee semplici e i puntini spariscono.
+Ciò che è fuori vista si salta. Sotto una certa scala, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee semplici e non si illuminano.
 
-La posizione di uno spike in viaggio non è memorizzata. Si ricava da quanti passi fa è partito, più `pendingSteps`, diviso per il ritardo.
+Che cosa è illuminato non è memorizzato. `Session::sinceSpike` dice quanti passi fa ha sparato ogni neurone: zero significa che spara adesso, e una sinapsi è accesa se il numero è minore del suo ritardo. I colori accesi sono `kFired`, `kExcitesLit` e `kInhibitsLit` in `src/ui/panels.h`.
 
 ### Il raster
 
@@ -585,7 +585,7 @@ Quasi ogni sinapsi è una curva di Bézier cubica: parte perpendicolare al lato 
 
 Se esiste anche la sinapsi opposta, le due si spostano ciascuna alla propria destra, come le corsie di una strada.
 
-La curva si ferma poco prima del bersaglio, per lasciare spazio alla freccia. `pointAlong` percorre la curva per **lunghezza** e non per parametro, così i puntini vanno a velocità costante.
+La curva si ferma poco prima del bersaglio, per lasciare spazio alla freccia. `pointAlong` percorre la curva per **lunghezza** e non per parametro, così metà percorso, dove sta la scritta, è davvero a metà.
 
 ### Che cosa c'è sotto il mouse
 

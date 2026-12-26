@@ -266,16 +266,6 @@ CircuitShape shapeOf(const Circuit& circuit) {
         s.path[3] = pointAlong(s, 1);
         s.arrival = {-b.x, -b.y};
     }
-
-    std::stable_sort(shape.synapses.begin(), shape.synapses.end(),
-                     [](const SynapseShape& a, const SynapseShape& b) { return a.from < b.from; });
-    shape.firstSynapse.assign(circuit.neurons.size() + 1, 0);
-    for (const SynapseShape& s : shape.synapses) {
-        ++shape.firstSynapse[static_cast<std::size_t>(s.from) + 1];
-    }
-    for (std::size_t i = 0; i < circuit.neurons.size(); ++i) {
-        shape.firstSynapse[i + 1] += shape.firstSynapse[i];
-    }
     return shape;
 }
 

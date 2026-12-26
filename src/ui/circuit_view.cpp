@@ -11,7 +11,7 @@ namespace hexaxon {
 
 namespace {
 
-// Synapses are thin plain lines, without travelling spikes, when the scale is
+// Synapses are thin plain lines, which never light up, when the scale is
 // smaller than this or when more than this many are visible.
 constexpr double kSimpleScale = 12;
 constexpr std::size_t kDetailedSynapses = 5'000;
@@ -26,13 +26,7 @@ public:
 
     void draw() {
         const Circuit& circuit = state_.circuit;
-        std::vector<char> fired(circuit.neurons.size(), 0);
-        for (const std::int32_t source : state_.session.firedBefore(0)) {
-            const auto i = static_cast<std::size_t>(source);
-            fired[i] = 1;
-            // Halos stay below the synapses, not to hide their arrows.
-            polygon(hexagon(shape_.centers[i], kApothem + 0.05), withAlpha(color::kSpike, 0.3));
-        }
+        const std::vector<std::int64_t> sinceSpike = state_.session.sinceSpike();
         std::vector<const SynapseShape*> visible;
         for (const SynapseShape& shape : shape_.synapses) {
             if (isVisible(shape.path)) visible.push_back(&shape);
@@ -42,29 +36,32 @@ public:
         if (simple_) draw_.Flags &= ~ImDrawListFlags_AntiAliasedLines;
         for (const SynapseShape* shape : visible) {
             const Synapse& synapse = circuit.synapses[shape->synapse];
+            // Constant light, without fading: a synapse that carries a spike at
+            // every step must not flicker.
+            const bool lit = sinceSpike[static_cast<std::size_t>(shape->from)] < synapse.delay;
             if (simple_) {
                 draw_.AddLine(view_.toScreen(shape->path[0]), view_.toScreen(shape->path[3]),
                               isSelected(synapse) ? color::kSelected : withAlpha(colorOf(synapse), 0.7),
                               0.5f);
             } else if (shape->kind == SynapseShape::Kind::Contact) {
-                drawContact(*shape, synapse, isSelected(synapse));
+                drawContact(*shape, synapse, lit);
             } else {
-                drawCurve(*shape, synapse, isSelected(synapse));
+                drawCurve(*shape, synapse, lit);
             }
         }
 
         draw_.Flags = flags;
         for (std::size_t i = 0; i < circuit.neurons.size(); ++i) {
             const Point c = shape_.centers[i];
-            if (isVisible({c, c, c, c})) drawNeuron(i, fired[i]);
+            if (isVisible({c, c, c, c})) drawNeuron(i, sinceSpike[i] == 0);
         }
-        drawSpikes();
         drawTooltip();
     }
 
 private:
-    static ImU32 colorOf(const Synapse& synapse) {
-        return synapse.weight > 0 ? color::kExcites : color::kInhibits;
+    static ImU32 colorOf(const Synapse& synapse, bool lit = false) {
+        if (synapse.weight > 0) return lit ? color::kExcitesLit : color::kExcites;
+        return lit ? color::kInhibitsLit : color::kInhibits;
     }
 
     bool isSelected(const Synapse& synapse) const {
@@ -114,8 +111,8 @@ private:
         return synapse.delay == 1 ? "" : "d" + std::to_string(synapse.delay);
     }
 
-    void drawCurve(const SynapseShape& shape, const Synapse& synapse, bool selected) {
-        const ImU32 color = colorOf(synapse);
+    void drawCurve(const SynapseShape& shape, const Synapse& synapse, bool lit) {
+        const ImU32 color = colorOf(synapse, lit);
         const float thickness = std::clamp(view_.pixels(0.032), 1.0f, 5.0f);
         const Point end = shape.path[3];
         const double tip = kArrowLength - 0.01;
@@ -132,7 +129,7 @@ private:
                             static_cast<float>(start), static_cast<float>(start + kLoopSweep));
             draw_.PathStroke(ink, width);
         };
-        if (selected) {
+        if (isSelected(synapse)) {
             const ImU32 glow = withAlpha(color::kSelected, 0.55);
             line(glow, thickness + 6);
             draw_.AddLine(view_.toScreen(end), at(end, shape.arrival, tip, 0), glow, thickness + 6);
@@ -169,8 +166,8 @@ private:
         text(ui_.bold, 0.17, middle, color, label);
     }
 
-    void drawContact(const SynapseShape& shape, const Synapse& synapse, bool selected) {
-        const ImU32 color = colorOf(synapse);
+    void drawContact(const SynapseShape& shape, const Synapse& synapse, bool lit) {
+        const ImU32 color = colorOf(synapse, lit);
         const Point start = shape.path[0];
         const Point d = shape.arrival;
         const double length = 1 - 2 * kApothem;
@@ -188,7 +185,7 @@ private:
             box(start, d, length - kBarThickness, length, -half, half, color);
         }
 
-        if (selected) {
+        if (isSelected(synapse)) {
             draw_.AddQuad(at(start, d, 0, -half), at(start, d, length, -half),
                           at(start, d, length, half), at(start, d, 0, half), color::kSelected, 2.5f);
         }
@@ -238,7 +235,7 @@ private:
         const bool refractory = !fired && simulator.refractory()[i] > 0;
         const double strength = refractory ? 0.4 : 1;
 
-        polygon(hexagon(center, kApothem), fired ? color::kSpike : color::kNeuron);
+        polygon(hexagon(center, kApothem), fired ? color::kFired : color::kNeuron);
         const std::int32_t potential = simulator.potential()[i];
         if (potential > 0) {
             polygon(filledPart(center, kApothem, static_cast<double>(potential) / neuron.threshold),
@@ -265,27 +262,6 @@ private:
         const double size = 0.19 * std::min(1.0, 4.0 / static_cast<double>(threshold.size()));
         text(ui_.bold, size, {middle.x, middle.y + (labelled ? view_.pixels(0.12) : 0)}, ink,
              threshold);
-    }
-
-    void drawSpikes() {
-        if (simple_) return;
-        const Session& session = state_.session;
-        const float radius = view_.pixels(0.055);
-        for (std::int64_t age = 0; age < session.memory(); ++age) {
-            for (const std::int32_t source : session.firedBefore(age)) {
-                const auto i = static_cast<std::size_t>(source);
-                for (std::size_t k = shape_.firstSynapse[i]; k < shape_.firstSynapse[i + 1]; ++k) {
-                    const SynapseShape& s = shape_.synapses[k];
-                    const std::int32_t delay = state_.circuit.synapses[s.synapse].delay;
-                    if (age >= delay || !isVisible(s.path)) continue;
-                    const double travelled = (static_cast<double>(age) + state_.pendingSteps) / delay;
-                    if (travelled == 0) continue;  // still in the source, which is lit
-                    const ImVec2 p = view_.toScreen(pointAlong(s, travelled));
-                    draw_.AddCircleFilled(p, radius + 1.5f, color::kBackground);
-                    draw_.AddCircleFilled(p, radius, color::kSpike);
-                }
-            }
-        }
     }
 
     // The whole label, when it is cut or too small to read.

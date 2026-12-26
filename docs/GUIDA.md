@@ -253,8 +253,8 @@ La finestra ha quattro zone: la **barra** in alto, il **canvas** con il circuito
 - **Blu con freccia**: sinapsi eccitatoria. **Arancione con barretta**: inibitoria.
 - Il **peso** è scritto solo se diverso da ±1, il **ritardo** solo se diverso da 1, per esempio `d9`.
 - Due neuroni confinanti collegati appaiono **attaccati**, uniti da un ponte colorato. Se resta un vuoto, non c'è sinapsi.
-- **Giallo pieno**: ha sparato in questo passo. **Riempimento parziale**: il potenziale rispetto alla soglia. **Attenuato**: refrattario.
-- I punti che scorrono lungo le sinapsi sono gli spike in viaggio.
+- **Riempimento parziale**: il potenziale rispetto alla soglia. **Pieno e più chiaro**: ha sparato in questo passo. **Attenuato**: refrattario.
+- Una **sinapsi più chiara** sta trasportando almeno uno spike: resta accesa per tanti passi quanto è il suo ritardo.
 
 La rotella ingrandisce verso il cursore. Il tasto centrale, o Spazio e trascinamento, sposta la vista. Vista → Adatta inquadra tutto.
 

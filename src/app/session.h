@@ -56,6 +56,9 @@ public:
     // Neurons that fired `age` steps before the last one, for 0 <= age <= memory().
     // Older spikes have already arrived.
     const std::vector<std::int32_t>& firedBefore(std::int64_t age) const;
+    // By neuron index: steps since its last spike, or more than memory() if
+    // none is remembered. A synapse carries a spike when this is below its delay.
+    std::vector<std::int64_t> sinceSpike() const;
     std::int64_t memory() const { return static_cast<std::int64_t>(recent_.size()) - 1; }
 
     // Steps in the raster: firstKnown() <= t < known(). They may go beyond the

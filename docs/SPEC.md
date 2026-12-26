@@ -25,8 +25,8 @@ Riferimenti visivi: `canvas.png` e `contacts.png`. Valgono per forme, colori e d
 - **Porte**: i lati sono i punti di attacco delle sinapsi. Il lato lo sceglie il programma, il più vicino alla direzione dell'altro neurone. L'utente non sceglie porte e non traccia percorsi.
 - **Sinapsi tra neuroni non confinanti**: curva che esce ed entra perpendicolare ai lati. Eccitatoria blu con freccia, inibitoria arancione con barretta: si distinguono anche senza colore. Il peso è scritto se diverso da ±1, il ritardo se diverso da 1 (`d9`).
 - **Andata e ritorno** tra due neuroni: le due curve si scostano ai lati. **Autosinapsi**: arco di cerchio su due lati adiacenti liberi, con peso e ritardo scritti all'esterno.
-- **In simulazione**: chi spara è giallo pieno; il riempimento dal basso mostra v/θ; un neurone refrattario è attenuato. Uno spike su una sinapsi con ritardo d avanza lungo la curva di 1/d a ogni passo, scorrendo in modo continuo tra un passo e l'altro; in pausa sta nella posizione esatta del passo.
-- La camera fa pan e zoom verso il cursore. Quando si riduce molto, etichette e puntini svaniscono. Da molto lontano, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee sottili senza spike in viaggio.
+- **In simulazione**: il riempimento dal basso mostra v/θ; chi spara è pieno, in una sfumatura più chiara dello stesso colore (non gialla come in `canvas.png`); un neurone refrattario è attenuato. Una sinapsi che trasporta uno spike prende una sfumatura più chiara del suo colore, per tanti passi quanto è il ritardo, a partire da quello dello spike. La luce è costante, senza dissolvenze né parti in movimento: così una sinapsi usata a ogni passo resta accesa invece di sfarfallare.
+- La camera fa pan e zoom verso il cursore. Quando si riduce molto, etichette e puntini svaniscono. Da molto lontano, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee sottili, che non si illuminano.
 
 ## Contatti
 

@@ -43,7 +43,7 @@ std::vector<Point> filledPart(Point center, double apothem, double level);
 using Curve = std::array<Point, 4>;  // cubic Bézier
 
 Point pointOn(const Curve& curve, double t);
-// Point after a fraction of the length, so that spikes move at constant speed.
+// Point after a fraction of the length, not of the parameter.
 Point pointAlong(const Curve& curve, double fraction);
 
 struct SynapseShape {
@@ -54,7 +54,7 @@ struct SynapseShape {
     std::int32_t to = 0;
     Kind kind = Kind::Curve;
     bool twoWay = false;  // the opposite synapse exists
-    // Path of the spikes. A curve or loop stops kArrowLength before the target;
+    // A curve or loop stops kArrowLength before the target;
     // a contact goes from side to side. Of a loop only the ends count.
     Curve path;
     Point loopCenter;
@@ -63,9 +63,7 @@ struct SynapseShape {
 
 struct CircuitShape {
     std::vector<Point> centers;          // by neuron index
-    std::vector<SynapseShape> synapses;  // sorted by source
-    // Synapses leaving neuron i are [firstSynapse[i], firstSynapse[i + 1]).
-    std::vector<std::size_t> firstSynapse;
+    std::vector<SynapseShape> synapses;  // in the order of the circuit
 };
 
 CircuitShape shapeOf(const Circuit& circuit);

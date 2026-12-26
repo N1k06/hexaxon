@@ -123,12 +123,7 @@ TEST_CASE("neighbours with a synapse are contacts") {
         CHECK(s.kind == SynapseShape::Kind::Contact);
         CHECK(distance(s.path[0], s.path[3]) == doctest::Approx(1 - 2 * kApothem));
     }
-    for (std::size_t i = 0; i < shape.centers.size(); ++i) {
-        for (std::size_t k = shape.firstSynapse[i]; k < shape.firstSynapse[i + 1]; ++k) {
-            CHECK(shape.synapses[k].from == static_cast<std::int32_t>(i));
-        }
-    }
-    CHECK(shape.firstSynapse.back() == shape.synapses.size());
+    CHECK(shape.synapses.size() == file.circuit->synapses.size());
 }
 
 TEST_CASE("what lies under a point") {

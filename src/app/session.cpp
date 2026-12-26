@@ -88,6 +88,14 @@ const std::vector<std::int32_t>& Session::firedBefore(std::int64_t age) const {
     return recent_[static_cast<std::size_t>(t) % recent_.size()];
 }
 
+std::vector<std::int64_t> Session::sinceSpike() const {
+    std::vector<std::int64_t> since(simulator_.potential().size(), memory() + 1);
+    for (std::int64_t age = memory(); age >= 0; --age) {
+        for (const std::int32_t source : firedBefore(age)) since[static_cast<std::size_t>(source)] = age;
+    }
+    return since;
+}
+
 std::int64_t Session::firstKnown() const {
     return std::max(base_, known() - kHistory);
 }

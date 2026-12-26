@@ -127,6 +127,29 @@ TEST_CASE("the session remembers the spikes still travelling") {
     CHECK(session.firedBefore(4).empty());
 }
 
+TEST_CASE("a synapse carries a spike for as many steps as its delay") {
+    Circuit circuit;
+    circuit.neurons = {{.id = 1, .stimulus = {1, 2}}, {.id = 2, .position = {4, 0}}};
+    circuit.synapses = {{.from = 1, .to = 2, .delay = 3}};
+    Session session(compile(circuit));
+    const auto carries = [&] { return session.sinceSpike()[0] < 3; };
+    CHECK_FALSE(carries());
+    session.step();  // t = 0
+    CHECK_FALSE(carries());
+    session.step();  // t = 1, first spike
+    CHECK(session.sinceSpike()[0] == 0);
+    CHECK(carries());
+    session.step();  // t = 2, the last spike is the one that counts
+    CHECK(session.sinceSpike()[0] == 0);
+    for (int t = 3; t <= 4; ++t) {
+        session.step();
+        CHECK(carries());
+    }
+    session.step();  // t = 5, both have arrived
+    CHECK_FALSE(carries());
+    CHECK(session.sinceSpike()[1] == 0);
+}
+
 TEST_CASE("the circuit is fitted to every new size until the user moves the camera") {
     AppState state = opened("examples/rule110.hxn");
     CHECK(needsFit(state, {1280, 800}));
