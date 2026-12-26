@@ -11,7 +11,7 @@ Ogni fase finisce con qualcosa che si può usare o verificare. Se ne apre una so
 | 4 Capire | si vede nel tempo che cosa è successo e perché | completata |
 | 5 Comporre | si assembla la macchina di Turing: **1.0** | completata |
 | 6 Nel browser | la stessa applicazione gira in una pagina web | completata |
-| 7 Pubblicazione | l'app si apre da un indirizzo pubblico | da fare |
+| 7 Pubblicazione | l'app si apre da un indirizzo pubblico | completata |
 
 **Come si chiude una fase.** Tutte le caselle spuntate, test verdi, prova manuale fatta da Nicola. Poi si aggiorna la tabella. Le idee nate per strada vanno nel parcheggio in fondo, non nella fase in corso.
 
