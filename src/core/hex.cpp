@@ -28,8 +28,4 @@ Hex nearestHex(Point plane) {
     return {static_cast<int>(rq), static_cast<int>(rr)};
 }
 
-bool contactFlows(Hex a, Hex b) {
-    return a.r == b.r ? a.q < b.q : a.r < b.r;
-}
-
 }  // namespace hexaxon

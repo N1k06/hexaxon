@@ -18,7 +18,7 @@ Circuit at(std::initializer_list<Hex> positions) {
 
 }  // namespace
 
-TEST_CASE("a new neuron has three inputs on the left and above, three outputs on the right and below") {
+TEST_CASE("a new neuron receives from all its neighbours") {
     Circuit c;
     for (const Hex n : kNeighbours) {
         c.neurons.push_back({.id = static_cast<std::int32_t>(c.neurons.size()) + 1, .position = n});
@@ -32,15 +32,21 @@ TEST_CASE("a new neuron has three inputs on the left and above, three outputs on
         CHECK(s.delay == 1);
         made.insert({s.from, s.to});
     }
-    CHECK(made == std::set<SynapseEnds>{{9, 1}, {9, 2}, {9, 3}, {4, 9}, {5, 9}, {6, 9}});
+    CHECK(made == std::set<SynapseEnds>{{1, 9}, {2, 9}, {3, 9}, {4, 9}, {5, 9}, {6, 9}});
     CHECK(withNeuron(c, 9, {0, 0}, false).synapses.empty());
 }
 
-TEST_CASE("the direction of a contact depends on the position, not on the order") {
-    const Circuit first = withNeuron(at({{0, 0}}), 2, {1, 0}, true);
-    CHECK(first.synapses == std::vector<Synapse>{{1, 2, 1, 1}});
-    const Circuit second = withNeuron(at({{1, 0}}), 2, {0, 0}, true);
-    CHECK(second.synapses == std::vector<Synapse>{{2, 1, 1, 1}});
+TEST_CASE("a contact goes from the older neuron to the newer one, on any side") {
+    const std::vector<Synapse> expected{{1, 2, 1, 1}};
+    for (const Hex side : kNeighbours) {
+        CHECK(withNeuron(at({{0, 0}}), 2, side, true).synapses == expected);
+        // Whichever of the two is moved next to the other.
+        const Circuit apart = at({{0, 0}, side + Hex{0, 5}});
+        CHECK(withMove(apart, {{2}, {}}, {0, -5}, true).synapses == expected);
+        CHECK(withMove(apart, {{1}, {}}, {0, 5}, true).synapses == expected);
+    }
+    // Pasted neurons are the newest.
+    CHECK(withPiece(at({{0, 0}}), at({{0, 0}}), 2, {-1, 0}, true).synapses == expected);
 }
 
 TEST_CASE("contacts are not created twice, nor between old neighbours") {

@@ -32,7 +32,8 @@ struct Selection {
 };
 
 // Synapses born from a gesture: between neurons that have become neighbours
-// and have none. Direction as in contactFlows, weight 1 and delay 1.
+// and have none. From the older neuron (smaller id) to the
+// newer one, weight 1 and delay 1.
 std::vector<Synapse> newContacts(const Circuit& before, const Circuit& after);
 
 // New synapses are appended after the existing ones.

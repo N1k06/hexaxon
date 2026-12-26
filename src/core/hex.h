@@ -31,8 +31,4 @@ inline Hex operator+(Hex a, Hex b) {
     return {a.q + b.q, a.r + b.r};
 }
 
-// Default direction of a contact: left to right on a row, otherwise downwards.
-// Whether it goes from a to b, for two neighbours.
-bool contactFlows(Hex a, Hex b);
-
 }  // namespace hexaxon

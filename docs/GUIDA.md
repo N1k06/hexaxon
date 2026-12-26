@@ -275,7 +275,7 @@ La rotella ingrandisce verso il cursore. Il tasto centrale, o Spazio e trascinam
 | Usare un altro circuito come pezzo | File → Inserisci circuito… |
 | Cercare un'etichetta | Ctrl+F; Invio passa alla successiva |
 
-**Il collegamento automatico.** Quando un neurone diventa confinante con un altro, nasce una sinapsi di peso 1 e ritardo 1. Il verso dipende solo dalla posizione: da sinistra a destra sulla stessa riga, dall'alto in basso tra righe diverse. Durante il gesto un ponte tratteggiato mostra che cosa nascerà. Tenendo **Ctrl** al rilascio non nasce nulla. Allontanare due neuroni non elimina la sinapsi: il ponte diventa una curva.
+**Il collegamento automatico.** Quando un neurone diventa confinante con un altro, nasce una sinapsi di peso 1 e ritardo 1. Il verso va dal neurone creato prima a quello creato dopo, da qualunque lato si trovino: per una catena basta posare i neuroni nell'ordine del segnale. Se serve l'opposto, si seleziona la sinapsi e si preme `R`. Durante il gesto un ponte tratteggiato mostra che cosa nascerà. Tenendo **Ctrl** al rilascio non nasce nulla. Allontanare due neuroni non elimina la sinapsi: il ponte diventa una curva.
 
 **L'ispettore** modifica tutta la selezione insieme. Se i valori sono diversi, il campo mostra "vari". Negli stimoli si scrivono gli istanti separati da virgole o spazi. Se abbassi la soglia sotto la perdita, la perdita si riduce da sola a θ − 1.
 

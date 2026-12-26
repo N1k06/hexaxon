@@ -48,7 +48,7 @@ Tre idee spiegano quasi tutte le scelte:
 
 | File | Contenuto |
 |---|---|
-| `src/core/hex.h` | coordinate esagonali, conversione in coordinate piane, verso dei contatti |
+| `src/core/hex.h` | coordinate esagonali, conversione in coordinate piane |
 | `src/core/circuit.h` | `Neuron`, `Synapse`, `Circuit`, e la validazione `findError` |
 | `src/core/hxn.h` | lettura e scrittura dei file `.hxn` |
 | `src/core/network.h` | `Network` e `compile` |
@@ -383,7 +383,7 @@ L'anteprima si conserva finché non cambiano posizione, selezione, circuito o Ct
 
 L'ultima condizione conta quando si sposta un gruppo intero: i suoi neuroni restano vicini tra loro, ma non sono contatti nuovi. Se avevi eliminato una sinapsi tra due vicini, spostarli insieme non la fa ricomparire.
 
-Il verso lo dà `contactFlows` e dipende solo dalle posizioni, non dall'ordine in cui hai disegnato.
+Il verso va dall'id minore al maggiore. Gli id crescono sempre, quindi è l'ordine in cui i neuroni sono stati creati: la posizione non conta.
 
 ### Incollare, duplicare, inserire
 

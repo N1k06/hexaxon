@@ -70,7 +70,7 @@ ctest --preset debug
 | La simulazione riparte quando non deve | `src/app/state.cpp` | `replaceCircuit` |
 | Annulla salta o perde modifiche | `src/app/state.cpp`, `src/app/history.cpp` | `change`, `History::record` |
 | "Modificato" compare o manca a torto | `src/app/state.cpp` | `replaceCircuit`, `write` |
-| Contatti nati male o nel verso sbagliato | `src/app/edit.cpp`, `src/core/hex.cpp` | `newContacts`, `contactFlows` |
+| Contatti nati male o nel verso sbagliato | `src/app/edit.cpp` | `newContacts` |
 | Copia o inserimento sbagliati | `src/app/edit.cpp` | `partOf`, `withPiece` |
 | Il ritorno a un passo dà uno stato diverso | `src/app/session.cpp` | `Session::goTo`, `Session::step` |
 | Il grafico del potenziale non coincide con gli spike | `src/app/session.cpp` | `Session::trace` |

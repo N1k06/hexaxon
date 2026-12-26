@@ -34,7 +34,7 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 
 - **Aspetto del ponte**: punta verso l'arrivo se eccitatoria, barretta sul lato d'arrivo se inibitoria. Peso e ritardo, se diversi da ±1 e 1, stanno sul ponte. Con andata e ritorno il ponte si divide in due corsie.
 - **Collegamento automatico**: quando un neurone creato, spostato, incollato o inserito diventa confinante con un altro, nasce una sinapsi con peso 1 e ritardo 1.
-- **Verso**: sulla stessa riga da sinistra a destra; su righe diverse dall'alto in basso. Ogni neurone ha così tre lati d'ingresso (O, NO, NE) e tre d'uscita (E, SE, SO). Il verso dipende solo dalla posizione, non dall'ordine in cui si disegna.
+- **Verso**: dal neurone creato prima a quello creato dopo, cioè dall'id minore al maggiore, da qualunque lato si trovino. Posando i neuroni uno dopo l'altro il segnale segue l'ordine in cui si disegna; un neurone nuovo riceve da tutti i vicini. Vale anche per spostamenti e incolla: i neuroni incollati sono i più recenti. In `contacts.png` il riquadro "Regola di default" mostra la regola precedente e non vale più.
 - **Quando non scatta**: se tra i due esiste già una sinapsi in qualunque verso, se erano già confinanti prima del gesto, o tenendo premuto Ctrl. Aprire un file non crea mai sinapsi.
 - **Anteprima**: durante il gesto, i ponti che nascerebbero appaiono tratteggiati.
 - **Allontanare** un neurone non elimina la sinapsi: il ponte diventa una curva, con gli stessi peso e ritardo. Riavvicinandolo torna ponte.

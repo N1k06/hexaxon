@@ -44,12 +44,3 @@ TEST_CASE("the nearest grid point") {
         }
     }
 }
-
-TEST_CASE("contacts flow to the right and downwards") {
-    const bool expected[] = {true, true, true, false, false, false};  // E, SE, SW, W, NW, NE
-    for (std::size_t side = 0; side < 6; ++side) {
-        const Hex a{3, -2};
-        CHECK(contactFlows(a, a + kNeighbours[side]) == expected[side]);
-        CHECK(contactFlows(a + kNeighbours[side], a) != expected[side]);
-    }
-}

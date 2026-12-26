@@ -50,7 +50,7 @@ tests/          core e app, più tests/golden/
 - `Action`: `std::variant` di piccole struct (`AddNeuron`, `MoveSelection`, `SetThreshold`, `StepOnce`, …). Il nome dice cosa vuole l'utente, non quale tasto ha premuto.
 - `update(AppState&, const Action&)`: unica funzione che modifica lo stato. Un'azione non valida lascia tutto com'era e imposta un messaggio.
 - `History`: copie intere di `Circuit`, al massimo 100. Niente operazioni inverse da scrivere per ogni comando.
-- Regola dei contatti: una funzione pura in `core` dà il verso di default tra due posizioni confinanti; una in `app` confronta il circuito prima e dopo il gesto e restituisce le sinapsi da creare. La usano sia `update` sia l'anteprima, così non possono divergere.
+- Regola dei contatti: una funzione pura in `app` confronta il circuito prima e dopo il gesto e restituisce le sinapsi da creare, con il loro verso. La usano sia `update` sia l'anteprima, così non possono divergere.
 - Dopo ogni modifica si ricompila: se la nuova `Network` è uguale alla precedente la simulazione prosegue, altrimenti riparte. È la regola di `SPEC.md`, senza casi speciali.
 - `tick(AppState&, dt)`: esegue i passi richiesti dalla velocità, entro 8 ms per frame.
 
@@ -90,3 +90,4 @@ Una riga ciascuna, si aggiunge in fondo. Per cambiarne una se ne scrive una nuov
 | 13 | Nel browser GLFW è la porta `contrib.glfw3`, nella versione che arriva con Emscripten | quella incorporata non ha gli appunti; è la scelta consigliata da ImGui |
 | 14 | Nel browser i file aperti e salvati passano da una copia nella memoria della pagina | `app` legge e scrive percorsi come sul desktop; caricare e scaricare restano in `browser.cpp` |
 | 15 | Il sito lo compila e lo pubblica una GitHub Action, solo se i test in WebAssembly passano; la versione di Emscripten è fissata lì | non può uscire una versione rotta, e si aggiorna senza passaggi a mano |
+| 16 | Verso dei contatti dal neurone creato prima a quello creato dopo; sostituisce la 7 | disegnando un circuito si segue il segnale, che non va sempre da sinistra a destra |

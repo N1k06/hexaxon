@@ -63,8 +63,7 @@ std::vector<Synapse> newContacts(const Circuit& before, const Circuit& after) {
                 areNeighbours(oldA->second, oldB->second)) {
                 continue;
             }
-            const bool forward = contactFlows(neuron->position, position);
-            const SynapseEnds ends = forward ? SynapseEnds{a, b} : SynapseEnds{b, a};
+            const SynapseEnds ends{std::min(a, b), std::max(a, b)};  // ids grow with time
             contacts.push_back({ends.from, ends.to, 1, 1});
             linked.insert(ends);  // both neurons may have moved
         }
