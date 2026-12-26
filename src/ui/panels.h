@@ -50,6 +50,13 @@ void copySelection(const AppState& state);
 Paste pasteFromClipboard();
 void openFind(UiState& ui);
 
+// What a click on the canvas does now, shown in its corner.
+struct Mode {
+    const char* name;
+    const char* hint;
+};
+Mode currentMode(const AppState& state, const UiState& ui);
+
 struct View;
 // Reads the mouse over the canvas, which must be the last ImGui item.
 void handleGestures(const AppState& state, UiState& ui, const View& view, ActionQueue& actions);

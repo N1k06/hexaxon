@@ -108,6 +108,7 @@ public:
     }
 
     int rasterRow() const { return ui_.rasterRow; }
+    std::string mode() const { return currentMode(state, ui_).name; }
 
     // Whether the last frame drew the outline of a neuron ready to be connected.
     bool highlights(Hex h, ImU32 color = color::kExcites) const {
@@ -229,6 +230,20 @@ TEST_CASE("in drawing mode a free point under a curve can be filled") {
     s.press(ImGuiKey_D);
     s.click(s.at(Hex{2, 0}));
     CHECK(s.state.circuit.neurons.size() == 3);
+}
+
+TEST_CASE("the canvas tells the current mode") {
+    Screen s;
+    CHECK(s.mode() == "Selezione");
+    s.press(ImGuiKey_D);
+    CHECK(s.mode() == "Disegna");
+    s.click(s.at(Hex{0, 0}));
+    s.press(ImGuiKey_D, {ImGuiMod_Ctrl});
+    CHECK(s.mode() == "Posa");
+    s.press(ImGuiKey_Escape);  // only drops the copy
+    CHECK(s.mode() == "Disegna");
+    s.press(ImGuiKey_Escape);
+    CHECK(s.mode() == "Selezione");
 }
 
 TEST_CASE("the toolbar button turns drawing mode on and off") {

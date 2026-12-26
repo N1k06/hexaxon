@@ -512,7 +512,7 @@ I tre parametri dicono tutto: stato in sola lettura, memoria privata dell'interf
 1. ricalcola la geometria, se `revision` è cambiata;
 2. crea un pulsante invisibile grande quanto l'area, che dice se il mouse è lì;
 3. gestisce camera e gesti;
-4. disegna griglia, circuito, gesto in corso, messaggio e campo di ricerca.
+4. disegna griglia, circuito, gesto in corso, modalità corrente (`currentMode`), messaggio e campo di ricerca.
 
 **Tre sistemi di coordinate.** Griglia (`Hex`, interi), piano (`Point`, in passi di griglia) e schermo (pixel). `toPlane` porta dalla griglia al piano, `nearestHex` fa il contrario. `Camera` ha un centro e una scala in pixel per passo; `View` aggiunge la posizione dell'area nella finestra. Per ingrandire verso il cursore, `zoomed` calcola quale punto del piano sta sotto il mouse e sposta il centro in modo che ci resti.
 

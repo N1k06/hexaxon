@@ -260,6 +260,8 @@ La rotella ingrandisce verso il cursore. Il tasto centrale, o Spazio e trascinam
 
 ### Disegnare
 
+L'etichetta in basso a sinistra nel canvas dice in che modalità sei: **Selezione**, **Disegna** o **Posa** (quando incolli o inserisci un circuito).
+
 | Per fare questo | Si fa così |
 |---|---|
 | Creare un neurone | doppio clic su un punto vuoto |

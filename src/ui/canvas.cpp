@@ -36,6 +36,20 @@ void drawMessage(const AppState& state, const View& view, ImDrawList& drawList) 
     drawList.AddText({view.min.x + 16, view.min.y + 8}, color::kText, state.message.c_str());
 }
 
+void drawMode(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList) {
+    const Mode mode = currentMode(state, ui);
+    const bool special = ui.drawing || state.placing;
+    ImGui::PushFont(ui.bold, 0);
+    const ImVec2 name = ImGui::CalcTextSize(mode.name);
+    ImGui::PopFont();
+    const ImVec2 hint = ImGui::CalcTextSize(mode.hint);
+    const ImVec2 min{view.min.x + 12, view.max.y - 12 - name.y - 12};
+    const ImVec2 max{min.x + 10 + name.x + 10 + hint.x + 10, view.max.y - 12};
+    drawList.AddRectFilled(min, max, special ? color::kActive : color::kPanel, 4);
+    drawList.AddText(ui.bold, ImGui::GetFontSize(), {min.x + 10, min.y + 6}, color::kText, mode.name);
+    drawList.AddText({min.x + 10 + name.x + 10, min.y + 6}, special ? color::kText : color::kDimText, mode.hint);
+}
+
 void moveCamera(const View& view, ActionQueue& actions) {
     const ImGuiIO& io = ImGui::GetIO();
     const bool panning = ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) ||
@@ -80,6 +94,13 @@ void drawFind(UiState& ui, const View& view, ActionQueue& actions) {
 
 }  // namespace
 
+Mode currentMode(const AppState& state, const UiState& ui) {
+    // Placing comes first, as it does for clicks.
+    if (state.placing) return {"Posa", "clic: posa · Esc: annulla"};
+    if (ui.drawing) return {"Disegna", "clic: crea un neurone · Esc: esci"};
+    return {"Selezione", "clic: seleziona · D: disegna"};
+}
+
 void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
     if (ui.shapeRevision != state.revision) {
         ui.shape = shapeOf(state.circuit);
@@ -101,6 +122,7 @@ void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
     drawGrid(view, drawList);
     drawCircuit(state, ui, shapeToDraw(state, ui, view), view, drawList);
     drawGesture(state, ui, view, drawList);
+    drawMode(state, ui, view, drawList);
     drawMessage(state, view, drawList);
     drawList.PopClipRect();
     drawFind(ui, view, actions);

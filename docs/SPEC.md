@@ -62,6 +62,8 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 
 **Modalità Disegna**: un neurone più chiaro segue il mouse, agganciato ai punti liberi, con i ponti che nascerebbero, e un clic lo crea. Un punto libero vince su una curva che ci passa sopra. Il doppio clic vale come due clic, quindi non manda impulsi. Gli altri gesti non cambiano: trascinare dal vuoto seleziona sempre a rettangolo.
 
+**Modalità corrente**: un'etichetta in basso a sinistra nel canvas dice sempre che cosa fa un clic: Selezione, Disegna oppure Posa, mentre una copia o un circuito inserito segue il cursore. Fuori da Selezione è evidenziata.
+
 I **menu** raccolgono gli stessi comandi: File (nuovo, apri, inserisci circuito, salva, salva con nome: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S), Modifica (annulla, ripeti, copia, incolla, duplica, trova, disegna, inverti, elimina) e Vista (adatta, che inquadra tutto il circuito).
 
 **Copia** mette negli appunti di sistema i neuroni selezionati e le sinapsi tra loro, come testo `.hxn`: si può incollare in un altro file, anche in un'altra finestra. **Inserisci circuito…** fa lo stesso con il contenuto di un file. Etichette, parametri e stimoli restano uguali; gli id sono nuovi. I neuroni posati diventano la selezione.
