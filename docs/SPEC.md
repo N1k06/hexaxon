@@ -45,6 +45,7 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | Gesto | Effetto |
 |---|---|
 | doppio clic su un punto vuoto | crea un neurone |
+| `D`, o il pulsante Disegna | attiva e disattiva la modalità Disegna; anche Esc la disattiva |
 | doppio clic su un neurone | lo seleziona e gli manda un impulso, come `S` |
 | trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1. Il bordo è la metà esterna del neurone più una striscia attorno; si illumina quando il mouse ci passa |
 | lo stesso con Alt | crea una sinapsi inibitoria di peso −1 |
@@ -59,7 +60,9 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | Ctrl+F | cerca un neurone per etichetta |
 | tasto centrale o Spazio+trascina; rotella | pan; zoom |
 
-I **menu** raccolgono gli stessi comandi: File (nuovo, apri, inserisci circuito, salva, salva con nome: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S), Modifica (annulla, ripeti, copia, incolla, duplica, trova, inverti, elimina) e Vista (adatta, che inquadra tutto il circuito).
+**Modalità Disegna**: un neurone più chiaro segue il mouse, agganciato ai punti liberi, con i ponti che nascerebbero, e un clic lo crea. Un punto libero vince su una curva che ci passa sopra. Il doppio clic vale come due clic, quindi non manda impulsi. Gli altri gesti non cambiano: trascinare dal vuoto seleziona sempre a rettangolo.
+
+I **menu** raccolgono gli stessi comandi: File (nuovo, apri, inserisci circuito, salva, salva con nome: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S), Modifica (annulla, ripeti, copia, incolla, duplica, trova, disegna, inverti, elimina) e Vista (adatta, che inquadra tutto il circuito).
 
 **Copia** mette negli appunti di sistema i neuroni selezionati e le sinapsi tra loro, come testo `.hxn`: si può incollare in un altro file, anche in un'altra finestra. **Inserisci circuito…** fa lo stesso con il contenuto di un file. Etichette, parametri e stimoli restano uguali; gli id sono nuovi. I neuroni posati diventano la selezione.
 

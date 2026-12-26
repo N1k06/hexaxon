@@ -31,6 +31,9 @@ struct UiState {
     CircuitShape shape;
     std::optional<std::uint64_t> shapeRevision;
 
+    // Drawing mode: a click on a free point creates a neuron.
+    bool drawing = false;
+
     Gesture gesture;
     // Circuit that would result from the gesture, kept until something changes.
     struct Preview {

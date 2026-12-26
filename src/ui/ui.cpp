@@ -89,7 +89,12 @@ void handleShortcuts(const AppState& state, UiState& ui, ActionQueue& actions) {
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_V)) actions.push_back(pasteFromClipboard());
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F)) openFind(ui);
     on(ImGuiMod_Ctrl | ImGuiKey_D, Duplicate{});
-    if (state.placing) on(ImGuiKey_Escape, CancelPlacing{});
+    if (state.placing) {
+        on(ImGuiKey_Escape, CancelPlacing{});
+    } else if (ImGui::IsKeyChordPressed(ImGuiKey_Escape)) {
+        ui.drawing = false;
+    }
+    if (ImGui::IsKeyChordPressed(ImGuiKey_D)) ui.drawing = !ui.drawing;
     on(ImGuiKey_Delete, DeleteSelection{});
     on(ImGuiKey_R, ReverseSelection{});
     on(ImGuiKey_S, PulseSelection{});

@@ -72,6 +72,7 @@ void drawMenus(const AppState& state, UiState& ui, ActionQueue& actions) {
         }
         item("Duplica", "Ctrl+D", neurons, Duplicate{});
         if (ImGui::MenuItem("Trova…", "Ctrl+F")) openFind(ui);
+        ImGui::MenuItem("Disegna", "D", &ui.drawing);
         item("Inverti", "R", synapses, ReverseSelection{});
         item("Elimina", "Canc", neurons || synapses, DeleteSelection{});
     });
@@ -89,7 +90,7 @@ void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions) {
 
     // Positions from docs/canvas.png. A narrow window drops the names, which
     // are also in its title, and squeezes the rest.
-    const bool narrow = ImGui::GetWindowWidth() < 1150;
+    const bool narrow = ImGui::GetWindowWidth() < 1270;
     const float buttonWidth = narrow ? 64 : 78;
 
     // Everything is 30 pixels high, centered in the bar.
@@ -136,7 +137,7 @@ void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{10, 10});
     const bool open = ImGui::BeginCombo("##speed", speedName(state.speed).c_str(),
                                         ImGuiComboFlags_HeightLargest);
-    ImGui::PopStyleVar(2);
+    ImGui::PopStyleVar();
     if (open) {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{8, 8});
         for (const int speed : kSpeeds) {
@@ -147,6 +148,10 @@ void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions) {
         ImGui::PopStyleVar();
         ImGui::EndCombo();
     }
+
+    ImGui::SameLine(narrow ? 710 : 1172);
+    if (button("Disegna", ui.drawing, buttonWidth)) ui.drawing = !ui.drawing;
+    ImGui::PopStyleVar();
     ImGui::EndChild();
 }
 

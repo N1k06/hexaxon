@@ -175,6 +175,74 @@ TEST_CASE("double click creates a neuron, Ctrl avoids the contact") {
     CHECK(s.state.circuit.neurons.size() == 3);
 }
 
+TEST_CASE("in drawing mode a neuron follows the mouse and a click creates it") {
+    Screen s;
+    s.moveTo(s.at(Hex{0, 0}));
+    CHECK_FALSE(s.showsNeuron({0, 0}));
+    s.press(ImGuiKey_D);
+    s.frames();
+    CHECK(s.showsNeuron({0, 0}));
+    s.moveTo(s.at(Point{1.2, 0.1}));  // snaps to the nearest point
+    CHECK(s.showsNeuron({1, 0}));
+    CHECK_FALSE(s.showsNeuron({0, 0}));
+    CHECK(s.state.circuit.neurons.empty());
+
+    s.click(s.at(Hex{0, 0}));
+    s.click(s.at(Hex{0, 0}));  // quickly again: neither a second neuron nor a pulse
+    s.rest();
+    REQUIRE(s.state.circuit.neurons.size() == 1);
+    update(s.state, StepOnce{});
+    CHECK(s.state.session.sinceSpike()[0] != 0);
+
+    s.click(s.at(Hex{1, 0}));
+    CHECK(synapses(s) == std::vector<Synapse>{{1, 2, 1, 1}});
+    s.hold(ImGuiMod_Ctrl, true);
+    s.click(s.at(Hex{2, 0}));
+    s.hold(ImGuiMod_Ctrl, false);
+    CHECK(s.state.circuit.neurons.size() == 3);
+    CHECK(synapses(s).size() == 1);
+
+    // Everything else works as usual.
+    s.rest();
+    s.click(s.at(Hex{0, 0}));
+    CHECK(s.state.selection == Selection{{1}, {}});
+    s.drag(s.at(Point{-1, -1}), s.at(Point{4, 1}));
+    CHECK(s.state.selection == Selection{{1, 2, 3}, {}});
+    CHECK(s.state.circuit.neurons.size() == 3);
+
+    s.moveTo(s.at(Hex{0, 2}));
+    CHECK(s.showsNeuron({0, 2}));
+    s.press(ImGuiKey_Escape);
+    s.frames();
+    CHECK_FALSE(s.showsNeuron({0, 2}));
+    s.click(s.at(Hex{0, 2}));
+    CHECK(s.state.circuit.neurons.size() == 3);
+    CHECK(s.state.selection == Selection{});
+}
+
+TEST_CASE("in drawing mode a free point under a curve can be filled") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    s.doubleClick(s.at(Hex{4, 0}));
+    s.drag(s.border({0, 0}), s.at(Hex{4, 0}));
+    REQUIRE(synapses(s).size() == 1);
+    s.press(ImGuiKey_D);
+    s.click(s.at(Hex{2, 0}));
+    CHECK(s.state.circuit.neurons.size() == 3);
+}
+
+TEST_CASE("the toolbar button turns drawing mode on and off") {
+    Screen s;
+    s.click({1210, 24});
+    s.rest();
+    s.click(s.at(Hex{0, 0}));
+    CHECK(s.state.circuit.neurons.size() == 1);
+    s.click({1210, 24});
+    s.rest();
+    s.click(s.at(Hex{0, 2}));
+    CHECK(s.state.circuit.neurons.size() == 1);
+}
+
 TEST_CASE("dragging from the border creates a synapse") {
     Screen s;
     s.doubleClick(s.at(Hex{0, 0}));

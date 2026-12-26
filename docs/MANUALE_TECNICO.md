@@ -533,6 +533,8 @@ None ──doppio clic su un neurone──► Ignored   dopo aver chiesto l'impu
 
 Al rilascio, `release` traduce il gesto in una sola azione. Finché non rilasci, lo stato non cambia: `drawGesture` mostra soltanto l'anteprima. Rilasciare fuori dal canvas annulla, tranne per il rettangolo di selezione.
 
+Con `UiState::drawing`, la modalità Disegna, il doppio clic non ha un significato proprio: un clic su un punto libero diventa `Create` al rilascio. `createsAt` decide se il punto è libero, sia per il clic sia per l'anteprima che segue il mouse.
+
 Un pezzo da posare non segue questa strada: finché `state.placing` è presente, un clic significa sempre "posa qui".
 
 ### Il disegno del circuito

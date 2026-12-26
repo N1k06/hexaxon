@@ -263,6 +263,7 @@ La rotella ingrandisce verso il cursore. Il tasto centrale, o Spazio e trascinam
 | Per fare questo | Si fa così |
 |---|---|
 | Creare un neurone | doppio clic su un punto vuoto |
+| Crearne molti | premere `D` o il pulsante **Disegna**: un neurone chiaro segue il mouse e un clic lo posa; `D` o Esc per smettere |
 | Creare una sinapsi | trascinare dal **bordo** di un neurone a un altro; il contorno si illumina quando sei nel punto giusto |
 | Crearla inibitoria | lo stesso, tenendo Alt |
 | Collegare un neurone a sé stesso | trascinare dal bordo, uscire e rientrare |

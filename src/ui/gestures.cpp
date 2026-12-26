@@ -25,6 +25,12 @@ const Neuron* neuronAt(const Circuit& circuit, Hex position) {
     return it == circuit.neurons.end() ? nullptr : &*it;
 }
 
+// In drawing mode a free point always takes the click, even under a curve.
+bool createsAt(const AppState& state, const UiState& ui, Point mouse) {
+    return ui.drawing && !state.placing && !hitNeuron(ui.shape, mouse, kBorderOutside).onNeuron() &&
+           !neuronAt(state.circuit, nearestHex(mouse));
+}
+
 // How far the grabbed neurons have moved.
 Hex dragOffset(const Gesture& gesture, Point mouse) {
     return nearestHex({mouse.x - gesture.start.x, mouse.y - gesture.start.y});
@@ -117,9 +123,9 @@ void drawOutline(const View& view, ImDrawList& drawList, Hex position, ImU32 col
 }
 
 // A neuron that does not exist yet.
-void drawGhost(const View& view, ImDrawList& drawList, Hex position, ImU32 color) {
+void drawGhost(const View& view, ImDrawList& drawList, Hex position, ImU32 fill, ImU32 color) {
     for (const Point p : hexagon(toPlane(position), kApothem)) drawList.PathLineTo(view.toScreen(p));
-    drawList.PathFillConvex(withAlpha(color::kNeuron, 0.7));
+    drawList.PathFillConvex(withAlpha(fill, 0.7));
     drawOutline(view, drawList, position, color, 2.5f);
 }
 
@@ -181,9 +187,10 @@ void drawPreview(const AppState& state, const UiState::Preview& preview, const V
         }
     }
     const ImU32 color = preview.valid ? color::kSelected : color::kInvalid;
+    const ImU32 fill = preview.kind == Gesture::Kind::Create ? color::kFutureNeuron : color::kNeuron;
     for (std::size_t i = 0; i < neurons.size(); ++i) {
         if (i >= state.circuit.neurons.size()) {
-            drawGhost(view, drawList, neurons[i].position, color);
+            drawGhost(view, drawList, neurons[i].position, fill, color);
         } else if (!preview.valid && neurons[i].position != state.circuit.neurons[i].position) {
             drawOutline(view, drawList, neurons[i].position, color, 3.5f);  // see shapeToDraw
         }
@@ -207,14 +214,16 @@ void drawFutureSynapse(const AppState& state, const UiState& ui, const View& vie
     }
 }
 
+bool hoversCanvas(const View& view) {
+    return ImGui::IsWindowHovered() && contains(view, ImGui::GetIO().MousePos) &&
+           !ImGui::IsKeyDown(ImGuiKey_Space) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+}
+
 // Tells, before pressing, that dragging from here connects instead of moving.
 void drawConnectable(const AppState& state, const UiState& ui, const View& view, ImDrawList& drawList) {
     Hit hit = ui.gesture.hit;
     if (ui.gesture.kind == Gesture::Kind::None) {
-        if (!ImGui::IsWindowHovered() || !contains(view, ImGui::GetIO().MousePos) ||
-            ImGui::IsKeyDown(ImGuiKey_Space)) {
-            return;
-        }
+        if (!hoversCanvas(view)) return;
         hit = hitTest(ui.shape, mousePoint(view), kPickDistance / view.camera.scale);
     }
     if (hit.kind != Hit::Kind::Border) return;
@@ -243,6 +252,12 @@ void handleGestures(const AppState& state, UiState& ui, const View& view, Action
             return;
         }
         gesture = {Gesture::Kind::Press, under(), mouse, false};
+        if (ui.drawing) {
+            // Clicks in quick succession are separate clicks here: the second
+            // one must not send a pulse to the neuron just created.
+            if (createsAt(state, ui, mouse)) gesture.hit = {};
+            return;
+        }
         if (!ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) return;
         if (gesture.hit.onNeuron()) {
             actions.push_back(SelectNeuron{state.circuit.neurons[gesture.hit.index].id, false});
@@ -275,6 +290,10 @@ void handleGestures(const AppState& state, UiState& ui, const View& view, Action
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
         // Releasing outside the canvas cancels, except for a rectangle.
         if (contains(view, ImGui::GetIO().MousePos) || gesture.kind == Gesture::Kind::Area) {
+            if (gesture.kind == Gesture::Kind::Press && gesture.hit.kind == Hit::Kind::Nothing &&
+                createsAt(state, ui, mouse)) {
+                gesture.kind = Gesture::Kind::Create;
+            }
             release(state, gesture, hitNeuron(ui.shape, mouse, kBorderOutside), mouse, actions);
             // This frame is drawn before the action is applied: it must not
             // show the old places again.
@@ -308,7 +327,13 @@ void drawGesture(const AppState& state, UiState& ui, const View& view, ImDrawLis
     }
     switch (ui.gesture.kind) {
         case Gesture::Kind::None:
-        case Gesture::Kind::Press: drawConnectable(state, ui, view, drawList); break;
+        case Gesture::Kind::Press:
+            if (hoversCanvas(view) && createsAt(state, ui, mouse)) {
+                drawPreview(state, previewOf(state, ui, Gesture::Kind::Create, nearestHex(mouse), connect), view, drawList);
+            } else {
+                drawConnectable(state, ui, view, drawList);
+            }
+            break;
         case Gesture::Kind::Move:
             if (const Hex offset = dragOffset(ui.gesture, mouse); offset != Hex{}) {
                 drawPreview(state, previewOf(state, ui, Gesture::Kind::Move, offset, connect), view, drawList);
