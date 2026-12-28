@@ -37,6 +37,15 @@ TEST_CASE("valid circuits have no error") {
     }) == "");
 }
 
+TEST_CASE("one synapse for each delay is allowed, loops included") {
+    CHECK(errorAfter([](Circuit& c) {
+        c.synapses = {{1, 7, 1, 1}, {1, 7, -1, 2}, {1, 7, 1, 1'000}, {7, 1, 1, 1}, {7, 1, 1, 2},
+                      {1, 1, 1, 1}, {1, 1, 1, 2}};
+    }) == "");
+    CHECK(errorAfter([](Circuit& c) { c.synapses.push_back({1, 1, -2, 1}); }) ==
+          "sinapsi 1 → 1: ne esiste già una con ritardo 1");
+}
+
 TEST_CASE("neuron errors name the neuron") {
     CHECK(errorAfter([](Circuit& c) { c.neurons[1].id = 0; }) ==
           "neurone 0: id deve essere positivo");
@@ -78,6 +87,6 @@ TEST_CASE("synapse errors name the synapse") {
     CHECK(errorAfter([](Circuit& c) { c.synapses[0].delay = 0; }) ==
           "sinapsi 1 → 7: delay 0 fuori intervallo (da 1 a 1000)");
     CHECK(errorAfter([](Circuit& c) { c.synapses[0].delay = 1'001; }) != "");
-    CHECK(errorAfter([](Circuit& c) { c.synapses.push_back({1, 7, 5, 5}); }) ==
-          "sinapsi 1 → 7: sinapsi ripetuta");
+    CHECK(errorAfter([](Circuit& c) { c.synapses.push_back({1, 7, 5, 1}); }) ==
+          "sinapsi 1 → 7: ne esiste già una con ritardo 1");
 }

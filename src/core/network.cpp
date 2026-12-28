@@ -28,7 +28,7 @@ Network compile(const Circuit& circuit) {
         synapse.to = indexOf.at(synapse.to);
     }
     std::sort(synapses.begin(), synapses.end(), [](const Synapse& a, const Synapse& b) {
-        return std::tie(a.from, a.to) < std::tie(b.from, b.to);
+        return std::tie(a.from, a.to, a.delay) < std::tie(b.from, b.to, b.delay);
     });
 
     network.firstSynapse.assign(network.size() + 1, 0);

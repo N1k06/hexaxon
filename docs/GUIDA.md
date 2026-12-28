@@ -152,7 +152,7 @@ Una sinapsi va da un neurone a un altro, o a sé stesso. Ha due numeri:
 | Peso | w | 1 | quanto aggiunge al potenziale; negativo inibisce, mai 0 |
 | Ritardo | d | 1 | quanti passi impiega lo spike ad arrivare, da 1 a 1000 |
 
-Tra due neuroni c'è al massimo una sinapsi per verso. Per un peso doppio si usa peso 2, non due sinapsi.
+Tra due neuroni ci possono essere più sinapsi nello stesso verso, purché con ritardi diversi: lo stesso spike arriva così in momenti diversi, anche con segni opposti. Con lo stesso ritardo ce n'è una sola: per un peso doppio si usa peso 2, non due sinapsi.
 
 **Il ritardo minimo è 1.** Uno spike al passo 5 non può avere effetto prima del passo 6. Quindi a ogni passo tutto dipende solo dal passato: non esistono dubbi su chi venga calcolato prima, e i cicli non creano paradossi.
 

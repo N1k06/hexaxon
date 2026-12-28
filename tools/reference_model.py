@@ -30,7 +30,7 @@ class Circuit:
 
     def s(self, a, b, weight=1, delay=1):
         a, b = self.by_label[a], self.by_label[b]
-        assert not any(x["from"] == a and x["to"] == b for x in self.synapses), (a, b)
+        assert not any((x["from"], x["to"], x["delay"]) == (a, b, delay) for x in self.synapses), (a, b, delay)
         self.synapses.append({"from": a, "to": b, "weight": weight, "delay": delay})
         return self
 
@@ -172,7 +172,8 @@ def comparator():
 
 
 # ---------------------------------------------------------------- verifiche
-def random_circuit(rnd, n):
+def random_circuit(rnd, n, parallel=False):
+    """parallel: anche piu' sinapsi tra gli stessi due neuroni, con ritardi diversi."""
     c = Circuit()
     for i in range(n):
         th = rnd.randint(1, 6)
@@ -180,15 +181,19 @@ def random_circuit(rnd, n):
             [t for t in range(50) if rnd.random() < .12])
     for a in range(n):
         for b in range(n):
-            if rnd.random() < .3:
+            if parallel:
+                for d in (1, 2, 3, 7):
+                    if rnd.random() < .12:
+                        c.s(str(a), str(b), rnd.choice([-3, -2, -1, 1, 1, 2, 3]), d)
+            elif rnd.random() < .3:
                 c.s(str(a), str(b), rnd.choice([-3, -2, -1, 1, 1, 2, 3]), rnd.choice([1, 1, 2, 3, 7]))
     return c
 
 def check_properties(rnd):
     clone = lambda d: json.loads(json.dumps(d))
     raster = lambda d, T=80: [s for s, _, _ in simulate(d, T)]
-    for _ in range(300):
-        doc = random_circuit(rnd, rnd.randint(2, 10)).json()
+    for k in range(300):
+        doc = random_circuit(rnd, rnd.randint(2, 10), parallel=k % 2 == 1).json()
         N, tr = doc["neurons"], simulate(doc, 80)
         base = [s for s, _, _ in tr]
         last = [None] * len(N)
@@ -216,10 +221,10 @@ def check_properties(rnd):
             syn.append({"from": prev, "to": y["to"], "weight": y["weight"], "delay": 1})
         d["synapses"] = syn
         assert [row[:len(N)] for row in raster(d)] == base
-        d = clone(doc); k = rnd.randint(2, 5)                                 # P6 scala
-        d["neurons"][0]["threshold"] *= k; d["neurons"][0]["leak"] *= k
+        d = clone(doc); f = rnd.randint(2, 5)                                 # P6 scala
+        d["neurons"][0]["threshold"] *= f; d["neurons"][0]["leak"] *= f
         for y in d["synapses"]:
-            if y["to"] == N[0]["id"]: y["weight"] *= k
+            if y["to"] == N[0]["id"]: y["weight"] *= f
         assert raster(d) == base
         a, b = clone(doc), clone(doc)                                         # P7 perdita massima
         for n in a["neurons"]: n["leak"] = n["threshold"] - 1
@@ -334,6 +339,10 @@ def generate():
     for k in range(8):
         doc = random_circuit(rnd, 6 + 2 * k).json(); dump(ROOT / f"tests/golden/random-{k}.hxn", doc)
         dump(ROOT / f"tests/golden/random-{k}.json", dict(circuit=f"tests/golden/random-{k}.hxn", trace=trace(doc, 64)))
+    rnd = random.Random(111)
+    for k in range(4):
+        doc = random_circuit(rnd, 6 + 4 * k, parallel=True).json(); dump(ROOT / f"tests/golden/parallel-{k}.hxn", doc)
+        dump(ROOT / f"tests/golden/parallel-{k}.json", dict(circuit=f"tests/golden/parallel-{k}.hxn", trace=trace(doc, 64)))
 
 if __name__ == "__main__":
     check_properties(random.Random(1)); print("proprieta' del modello: ok")
