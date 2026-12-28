@@ -67,7 +67,6 @@ TEST_CASE("invalid edits change nothing and explain why") {
         CHECK(state.circuit == before);
     };
     rejected(AddNeuron{{1, 0}, true});
-    rejected(AddSynapse{1, 2, 1});
     rejected(AddSynapse{1, 99, 1});
     send(state, SelectNeuron{1, false});
     CHECK(state.message == "");
@@ -129,6 +128,27 @@ TEST_CASE("synapses between the same neurons are told apart by their delay") {
     CHECK(state.selection == Selection{{}, {{2, 1, 2}}});
     send(state, DeleteSelection{});
     CHECK(state.circuit.synapses == std::vector<Synapse>{{1, 2, -5, 1}});
+}
+
+TEST_CASE("a new synapse takes the first free delay") {
+    AppState state;
+    send(state, AddNeuron{{0, 0}, true}, AddNeuron{{1, 0}, true});  // the contact has delay 1
+    send(state, AddSynapse{1, 2, -1});
+    CHECK(state.selection == Selection{{}, {{1, 2, 2}}});
+    send(state, SetDelay{4}, AddSynapse{1, 2, 1}, AddSynapse{1, 2, 1}, AddSynapse{1, 2, 1});
+    CHECK(state.circuit.synapses ==
+          std::vector<Synapse>{{1, 2, 1, 1}, {1, 2, -1, 4}, {1, 2, 1, 2}, {1, 2, 1, 3}, {1, 2, 1, 5}});
+    send(state, AddSynapse{2, 1, 1}, AddSynapse{1, 1, 1});  // other ends, other delays
+    CHECK(state.selection == Selection{{}, {{1, 1, 1}}});
+    CHECK(state.circuit.synapses[5] == Synapse{2, 1, 1, 1});
+
+    Circuit full = state.circuit;
+    full.synapses.clear();
+    for (std::int32_t delay = 1; delay <= kMaxDelay; ++delay) full.synapses.push_back({1, 2, 1, delay});
+    state.circuit = full;
+    send(state, AddSynapse{1, 2, 1});
+    CHECK(state.message != "");
+    CHECK(state.circuit == full);
 }
 
 TEST_CASE("selection") {

@@ -49,7 +49,7 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | doppio clic su un punto vuoto | crea un neurone |
 | `D`, o il pulsante Disegna | attiva e disattiva la modalità Disegna; anche Esc la disattiva |
 | doppio clic su un neurone | lo seleziona e gli manda un impulso, come `S` |
-| trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1. Il bordo è la metà esterna del neurone più una striscia attorno; si illumina quando il mouse ci passa |
+| trascinare dal bordo di un neurone a un altro (o a sé stesso) | crea una sinapsi eccitatoria di peso 1, con il primo ritardo libero tra quei due neuroni in quel verso: 1 se non ce ne sono altre. Il bordo è la metà esterna del neurone più una striscia attorno; si illumina quando il mouse ci passa |
 | lo stesso con Alt | crea una sinapsi inibitoria di peso −1 |
 | clic, Shift+clic, rettangolo dal vuoto | seleziona |
 | trascinare il corpo di un neurone | sposta la selezione, agganciata ai punti; se il neurone non è selezionato, prima seleziona solo lui. Durante il gesto i neuroni e le loro sinapsi si vedono già nel posto nuovo, con il contorno rosso se è occupato |
@@ -72,9 +72,9 @@ I **menu** raccolgono gli stessi comandi: File (nuovo, apri, inserisci circuito,
 
 **Trova** apre un campo sul canvas: mentre si scrive viene selezionato e centrato il primo neurone la cui etichetta contiene il testo, senza distinguere le maiuscole. Invio passa al successivo, Esc chiude.
 
-L'**ispettore** a destra mostra e modifica i campi della selezione. Con più elementi selezionati, una modifica vale per tutti. Uno spostamento o un incolla che finirebbe su punti occupati non viene eseguito. Lo stesso vale per `R`, per una sinapsi nuova o per un ritardo cambiato, se tra quei due neuroni ne esiste già una nello stesso verso e con lo stesso ritardo: un messaggio lo dice.
+L'**ispettore** a destra mostra e modifica i campi della selezione. Con più elementi selezionati, una modifica vale per tutti. Uno spostamento o un incolla che finirebbe su punti occupati non viene eseguito. Lo stesso vale per `R` o per un ritardo cambiato, se tra quei due neuroni ne esiste già una nello stesso verso e con lo stesso ritardo: un messaggio lo dice.
 
-Se sono selezionate più sinapsi tra gli stessi due neuroni, l'ispettore le elenca una per una, con ritardo e peso: un clic su una riga seleziona solo quella. Per aggiungere una seconda sinapsi si cambia prima il ritardo di quella che c'è, perché le nuove nascono con ritardo 1.
+Se sono selezionate più sinapsi tra gli stessi due neuroni, l'ispettore le elenca una per una, con ritardo e peso: un clic su una riga seleziona solo quella.
 
 ## Simulazione
 

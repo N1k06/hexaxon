@@ -208,8 +208,15 @@ void apply(AppState& state, const AddNeuron& action) {
 
 void apply(AppState& state, const AddSynapse& action) {
     Circuit circuit = state.circuit;
-    circuit.synapses.push_back({action.from, action.to, action.weight, 1});
-    if (change(state, std::move(circuit))) state.selection = {{}, {{action.from, action.to}}};
+    std::set<std::int32_t> taken;
+    for (const Synapse& s : circuit.synapses) {
+        if (s.from == action.from && s.to == action.to) taken.insert(s.delay);
+    }
+    std::int32_t delay = 1;
+    while (delay < kMaxDelay && taken.contains(delay)) ++delay;  // if all are taken, change refuses
+    const Synapse synapse{action.from, action.to, action.weight, delay};
+    circuit.synapses.push_back(synapse);
+    if (change(state, std::move(circuit))) state.selection = {{}, {keyOf(synapse)}};
 }
 
 void apply(AppState& state, const MoveSelection& action) {
