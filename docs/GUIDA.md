@@ -269,7 +269,7 @@ L'etichetta in basso a sinistra nel canvas dice in che modalità sei: **Selezion
 | Crearne molti | premere `D` o il pulsante **Disegna**: un neurone chiaro segue il mouse e un clic lo posa; `D` o Esc per smettere |
 | Creare una sinapsi | trascinare dal **bordo** di un neurone a un altro; il contorno si illumina quando sei nel punto giusto |
 | Crearla inibitoria | lo stesso, tenendo Alt |
-| Creare una seconda sinapsi nello stesso verso | cambiare il ritardo della prima nell'ispettore, poi trascinare di nuovo: le nuove nascono con ritardo 1 |
+| Creare una seconda sinapsi nello stesso verso | trascinare di nuovo: nasce con il primo ritardo libero, che si cambia nell'ispettore |
 | Collegare un neurone a sé stesso | trascinare dal bordo, uscire e rientrare |
 | Spostare | trascinare dal **centro**; il contorno rosso indica un posto occupato |
 | Selezionare più elementi | Shift+clic, oppure un rettangolo partendo dal vuoto |

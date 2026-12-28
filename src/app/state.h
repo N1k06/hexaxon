@@ -66,6 +66,7 @@ struct CloseDialog { std::string error; };  // empty if cancelled by the user
 
 // Editing. `connect` creates the contacts with the new neighbours.
 struct AddNeuron { Hex position; bool connect; };
+// With the shortest delay that no synapse between the two has yet.
 struct AddSynapse { std::int32_t from; std::int32_t to; std::int32_t weight; };
 struct MoveSelection { Hex offset; bool connect; };
 struct DeleteSelection {};
