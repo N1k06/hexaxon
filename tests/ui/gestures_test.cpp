@@ -414,6 +414,42 @@ TEST_CASE("clicking selects, R reverses, Delete deletes") {
     CHECK(synapses(s).empty());
 }
 
+TEST_CASE("bridges side by side are selected one at a time, a merged one as a whole") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    s.doubleClick(s.at(Hex{1, 0}));
+    s.state.circuit.synapses = {{1, 2, 1, 1}, {1, 2, -4, 2}};
+    ++s.state.revision;
+    s.frames(2);
+    s.click(s.at(Point{0.5, kLaneOffset}));
+    s.rest();
+    CHECK(s.state.selection == Selection{{}, {{1, 2, 2}}});
+    s.click(s.at(Point{0.5, -kLaneOffset}));
+    s.rest();
+    CHECK(s.state.selection == Selection{{}, {{1, 2, 1}}});
+
+    s.state.circuit.synapses.push_back({1, 2, 1, 3});
+    ++s.state.revision;
+    s.frames(2);
+    s.click(s.at(Point{0.5, 0}));
+    s.rest();
+    const Selection all{{}, {{1, 2, 1}, {1, 2, 2}, {1, 2, 3}}};
+    CHECK(s.state.selection == all);
+
+    // The inspector lists them; a click on a row leaves only that one.
+    std::set<std::int32_t> found;
+    for (float y = 250; y < 500; y += 12) {
+        s.click(s.at(Point{0.5, 0}));
+        s.rest();
+        REQUIRE(s.state.selection == all);
+        s.click({1500, y});
+        s.press(ImGuiKey_Escape);
+        s.rest();
+        if (s.state.selection.synapses.size() == 1) found.insert(s.state.selection.synapses.begin()->delay);
+    }
+    CHECK(found == std::set<std::int32_t>{1, 2, 3});
+}
+
 TEST_CASE("the inspector: one confirmed value is one undo, and typing is not a shortcut") {
     Screen s;
     s.doubleClick(s.at(Hex{0, 0}));

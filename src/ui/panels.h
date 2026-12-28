@@ -32,6 +32,8 @@ inline constexpr ImU32 kExcites = IM_COL32(0x4d, 0xa3, 0xff, 0xff);
 inline constexpr ImU32 kExcitesLit = IM_COL32(0xd8, 0xec, 0xff, 0xff);
 inline constexpr ImU32 kInhibits = IM_COL32(0xff, 0x7a, 0x33, 0xff);
 inline constexpr ImU32 kInhibitsLit = IM_COL32(0xff, 0xde, 0xcc, 0xff);
+inline constexpr ImU32 kMixed = IM_COL32(0xa9, 0xb0, 0xc0, 0xff);  // both kinds, drawn as one
+inline constexpr ImU32 kMixedLit = IM_COL32(0xee, 0xf0, 0xf5, 0xff);
 }  // namespace color
 
 ImU32 withAlpha(ImU32 color, double alpha);
@@ -85,6 +87,12 @@ struct View {
 
 // Label of a neuron, or its id if it has none.
 std::string displayName(const Neuron& neuron);
+
+// A number with its sign: +3 or −3.
+std::string signedText(std::int64_t number);
+
+// Reach of the mouse around a curve.
+inline constexpr double kPickDistance = 6;  // pixels
 
 // Synapses, neurons and spikes.
 void drawCircuit(const AppState& state, const UiState& ui, const CircuitShape& shape, const View& view,

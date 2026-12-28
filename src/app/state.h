@@ -92,7 +92,10 @@ struct RejectInput { std::string message; };  // the text typed in a field has n
 
 // Selection. `extend` keeps the rest and toggles the element.
 struct SelectNeuron { std::int32_t id; bool extend; };
-struct SelectSynapse { SynapseEnds ends; bool extend; };
+struct SelectSynapse { SynapseKey synapse; bool extend; };
+// All the synapses from a neuron to another. `extend` removes them if they
+// were all selected.
+struct SelectParallel { std::int32_t from; std::int32_t to; bool extend; };
 struct SelectArea { Point min; Point max; bool extend; };  // neurons with the center inside
 struct ClearSelection {};
 // Selects a neuron by label and shows it: the first one, or the next after the
@@ -119,7 +122,7 @@ using Action = std::variant<Leave, DiscardChanges, StayHere, Save, SaveAs, OpenF
                             ReverseSelection, Paste, Duplicate, Insert, InsertFile, Place,
                             CancelPlacing, FindNeuron, Undo, Redo, SetLabel, SetThreshold, SetRefractory,
                             SetLeak, SetStimulus, SetWeight, SetDelay, RejectInput, SelectNeuron,
-                            SelectSynapse, SelectArea, ClearSelection, Run, Pause, StepOnce, Reset,
+                            SelectSynapse, SelectParallel, SelectArea, ClearSelection, Run, Pause, StepOnce, Reset,
                             SetSpeed, PulseSelection, GoToStep, PanCamera, ZoomCamera, ShowAll, FitCamera>;
 using ActionQueue = std::vector<Action>;
 

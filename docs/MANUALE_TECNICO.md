@@ -138,7 +138,7 @@ Vale sempre che il neurone `i` della `Network` e della `CircuitShape` è `circui
 
 `compile` toglie etichette, posizioni e id, e organizza il resto in vettori paralleli: `threshold[i]`, `refractory[i]` e `leak[i]` descrivono il neurone `i`. È lo schema *struct of arrays*: il motore scorre memoria contigua che contiene solo numeri utili.
 
-Le sinapsi sono ordinate per neurone di partenza, e `firstSynapse` dice dove cominciano quelle di ciascuno. Ecco `fsm`, con gli indici `coin` 0, `coinT` 1, `locked` 2, `unlocked` 3, `pushT` 4, `push` 5:
+Le sinapsi sono ordinate per neurone di partenza, poi di arrivo, poi per ritardo, e `firstSynapse` dice dove cominciano quelle di ciascuno. Ecco `fsm`, con gli indici `coin` 0, `coinT` 1, `locked` 2, `unlocked` 3, `pushT` 4, `push` 5:
 
 ```
 posizione      0   1   2   3   4   5   6   7   8   9
@@ -395,6 +395,12 @@ Le tre operazioni differiscono solo per la provenienza del pezzo: appunti, selez
 
 `withPiece` crea contatti tra il pezzo e il resto del circuito, ma non dentro il pezzo, che deve restare com'era.
 
+### Riconoscere una sinapsi
+
+Una sinapsi non ha un id: la individua `SynapseKey`, cioè partenza, arrivo e ritardo, che `keyOf` ricava. La selezione contiene queste chiavi. Quindi cambiare il ritardo, o il verso, cambia la chiave: `changeSynapses` e `ReverseSelection` aggiornano la selezione insieme al circuito. Un annulla invece deseleziona la sinapsi, perché quella chiave non esiste più.
+
+`SelectParallel` seleziona tutte le sinapsi da un neurone a un altro: serve per i ponti che ne disegnano più di una.
+
 ---
 
 ## 7. La sessione: ricordare e tornare indietro
@@ -539,7 +545,7 @@ Un pezzo da posare non segue questa strada: finché `state.placing` è presente,
 
 ### Il disegno del circuito
 
-`CircuitView` disegna a strati: prima le sinapsi, poi i neuroni.
+`CircuitView` disegna a strati: prima le sinapsi, poi le scritte delle curve, poi i neuroni.
 
 Ciò che è fuori vista si salta. Sotto una certa scala, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee semplici e non si illuminano.
 
@@ -551,7 +557,7 @@ A ogni fotogramma `observed` decide quali righe mostrare. La vista segue la simu
 
 ### L'ispettore
 
-`common` legge un campo da tutti gli elementi selezionati e restituisce il valore se è uguale per tutti, altrimenti niente, e il campo mostra "vari". Mentre scrivi, il testo sta in `UiState::editedText`. L'azione parte solo alla conferma, con Invio o lasciando il campo.
+`common` legge un campo da tutti gli elementi selezionati e restituisce il valore se è uguale per tutti, altrimenti niente, e il campo mostra "vari". Mentre scrivi, il testo sta in `UiState::editedText`. L'azione parte solo alla conferma, con Invio o lasciando il campo. `drawList` elenca le sinapsi selezionate quando hanno tutte gli stessi estremi.
 
 ---
 
@@ -585,7 +591,9 @@ Quasi ogni sinapsi è una curva di Bézier cubica: parte perpendicolare al lato 
 - **curva**, tra neuroni lontani;
 - **ciclo**, da un neurone a sé stesso: esce da un lato ed entra in quello accanto. Si calcola per ultimo, per scegliere due lati liberi. È l'eccezione: un arco di cerchio di 240 gradi, perché una sola Bézier così piegata si deforma. Il centro `loopCenter` è scelto in modo che la freccia sia perpendicolare al lato; la grandezza si regola con `kLoopInset`.
 
-Se esiste anche la sinapsi opposta, le due si spostano ciascuna alla propria destra, come le corsie di una strada.
+Se tra due neuroni ci sono più sinapsi, si spostano ciascuna alla propria destra, come le corsie di una strada. `lanes` dice quante corsie ci sono in tutto, nei due versi, e `laneHalfWidth` quanto spazio ha ognuna. Più di due curve si aprono a ventaglio (`kFanSpacing`), e `labelAt` alterna la posizione delle scritte perché non si coprano.
+
+Più di `kMaxParallel` ponti nello stesso verso, o cicli sullo stesso neurone, diventano una forma sola: `merged` elenca le sinapsi che contiene. Per questo `CircuitShape::synapses` può avere meno elementi di `Circuit::synapses`, e l'indice giusto è sempre `SynapseShape::synapse`, non la posizione.
 
 La curva si ferma poco prima del bersaglio, per lasciare spazio alla freccia. `pointAlong` percorre la curva per **lunghezza** e non per parametro, così metà percorso, dove sta la scritta, è davvero a metà.
 

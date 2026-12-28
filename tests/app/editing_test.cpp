@@ -79,7 +79,7 @@ TEST_CASE("invalid edits change nothing and explain why") {
     rejected(SetWeight{0});
     rejected(SetDelay{1001});
 
-    // R does nothing if the opposite synapse exists...
+    // R does nothing if the opposite synapse exists, with the same delay...
     send(state, AddSynapse{2, 1, -1});
     const Circuit both = state.circuit;
     send(state, SelectSynapse{{1, 2}, false}, ReverseSelection{});
@@ -90,6 +90,45 @@ TEST_CASE("invalid edits change nothing and explain why") {
     send(state, SelectSynapse{{2, 1}, true}, ReverseSelection{});
     CHECK(state.message == "");
     CHECK(state.circuit.synapses == std::vector<Synapse>{{2, 1, 1, 1}, {1, 2, -1, 1}});
+}
+
+TEST_CASE("synapses between the same neurons are told apart by their delay") {
+    AppState state;
+    send(state, AddNeuron{{0, 0}, true}, AddNeuron{{1, 0}, true}, SelectSynapse{{1, 2, 1}, false},
+         SetDelay{2});
+    CHECK(state.selection == Selection{{}, {{1, 2, 2}}});  // it follows the delay
+    send(state, AddSynapse{1, 2, -1});
+    REQUIRE(state.circuit.synapses == std::vector<Synapse>{{1, 2, 1, 2}, {1, 2, -1, 1}});
+    CHECK(state.selection == Selection{{}, {{1, 2, 1}}});
+
+    // Only the selected one changes.
+    send(state, SetWeight{-5});
+    CHECK(state.circuit.synapses == std::vector<Synapse>{{1, 2, 1, 2}, {1, 2, -5, 1}});
+
+    // A delay already taken is refused, with a warning, for one or for both.
+    const Circuit before = state.circuit;
+    send(state, SetDelay{2});
+    CHECK(state.message == "sinapsi 1 → 2: ne esiste già una con ritardo 2");
+    CHECK(state.circuit == before);
+    CHECK(state.selection == Selection{{}, {{1, 2, 1}}});
+    send(state, SelectParallel{1, 2, false});
+    CHECK(state.selection == Selection{{}, {{1, 2, 1}, {1, 2, 2}}});
+    send(state, SetDelay{7});
+    CHECK(state.message == "sinapsi 1 → 2: ne esiste già una con ritardo 7");
+    CHECK(state.circuit == before);
+
+    // Shift adds those missing, then removes them all.
+    send(state, SelectNeuron{1, false}, SelectSynapse{{1, 2, 2}, true}, SelectParallel{1, 2, true});
+    CHECK(state.selection == Selection{{1}, {{1, 2, 1}, {1, 2, 2}}});
+    send(state, SelectParallel{1, 2, true});
+    CHECK(state.selection == Selection{{1}, {}});
+
+    // R and Delete act on one of them.
+    send(state, SelectSynapse{{1, 2, 2}, false}, ReverseSelection{});
+    CHECK(state.circuit.synapses == std::vector<Synapse>{{2, 1, 1, 2}, {1, 2, -5, 1}});
+    CHECK(state.selection == Selection{{}, {{2, 1, 2}}});
+    send(state, DeleteSelection{});
+    CHECK(state.circuit.synapses == std::vector<Synapse>{{1, 2, -5, 1}});
 }
 
 TEST_CASE("selection") {
@@ -280,7 +319,7 @@ TEST_CASE("ring, built side by side, needs only some directions and signs correc
     }
     REQUIRE(state.circuit.synapses.size() == example.synapses.size());
     for (const Synapse& wanted : example.synapses) {
-        const SynapseEnds ends{wanted.from, wanted.to};
+        const SynapseKey ends{wanted.from, wanted.to};
         send(state, SelectSynapse{ends, false});
         if (state.selection.empty()) {
             send(state, SelectSynapse{{wanted.to, wanted.from}, false}, ReverseSelection{});

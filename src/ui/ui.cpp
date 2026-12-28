@@ -24,6 +24,10 @@ std::string displayName(const Neuron& neuron) {
     return neuron.label.empty() ? "neurone " + std::to_string(neuron.id) : neuron.label;
 }
 
+std::string signedText(std::int64_t number) {
+    return (number < 0 ? "−" : "+") + std::to_string(number < 0 ? -number : number);
+}
+
 void copySelection(const AppState& state) {
     const Circuit part = partOf(state.circuit, state.selection);
     if (!part.neurons.empty()) ImGui::SetClipboardText(formatHxn(part).c_str());

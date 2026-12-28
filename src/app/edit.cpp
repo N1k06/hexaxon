@@ -45,7 +45,7 @@ std::vector<Synapse> newContacts(const Circuit& before, const Circuit& after) {
     }
     if (changed.empty()) return {};
 
-    std::set<SynapseEnds> linked;
+    std::set<std::pair<std::int32_t, std::int32_t>> linked;
     for (const Synapse& s : after.synapses) linked.insert({s.from, s.to});
 
     std::vector<Synapse> contacts;
@@ -63,9 +63,9 @@ std::vector<Synapse> newContacts(const Circuit& before, const Circuit& after) {
                 areNeighbours(oldA->second, oldB->second)) {
                 continue;
             }
-            const SynapseEnds ends{std::min(a, b), std::max(a, b)};  // ids grow with time
-            contacts.push_back({ends.from, ends.to, 1, 1});
-            linked.insert(ends);  // both neurons may have moved
+            const auto [from, to] = std::minmax(a, b);  // ids grow with time
+            contacts.push_back({from, to, 1, 1});
+            linked.insert({from, to});  // both neurons may have moved
         }
     }
     return contacts;
@@ -94,7 +94,7 @@ Circuit without(const Circuit& circuit, const Selection& selection) {
     Circuit after = circuit;
     std::erase_if(after.neurons, [&](const Neuron& n) { return selection.neurons.contains(n.id); });
     std::erase_if(after.synapses, [&](const Synapse& s) {
-        return selection.synapses.contains({s.from, s.to}) || selection.neurons.contains(s.from) ||
+        return selection.synapses.contains(keyOf(s)) || selection.neurons.contains(s.from) ||
                selection.neurons.contains(s.to);
     });
     return after;
@@ -103,7 +103,7 @@ Circuit without(const Circuit& circuit, const Selection& selection) {
 Circuit withReversed(const Circuit& circuit, const Selection& selection) {
     Circuit after = circuit;
     for (Synapse& s : after.synapses) {
-        if (selection.synapses.contains({s.from, s.to})) std::swap(s.from, s.to);
+        if (selection.synapses.contains(keyOf(s))) std::swap(s.from, s.to);
     }
     return after;
 }
@@ -182,7 +182,7 @@ Selection restricted(const Selection& selection, const Circuit& circuit) {
         if (selection.neurons.contains(n.id)) left.neurons.insert(n.id);
     }
     for (const Synapse& s : circuit.synapses) {
-        if (selection.synapses.contains({s.from, s.to})) left.synapses.insert({s.from, s.to});
+        if (selection.synapses.contains(keyOf(s))) left.synapses.insert(keyOf(s));
     }
     return left;
 }

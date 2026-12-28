@@ -125,10 +125,14 @@ void changeNeurons(AppState& state, Set set) {
 template <typename Set>
 void changeSynapses(AppState& state, Set set) {
     Circuit circuit = state.circuit;
+    Selection selection{state.selection.neurons, {}};
     for (Synapse& synapse : circuit.synapses) {
-        if (state.selection.synapses.contains({synapse.from, synapse.to})) set(synapse);
+        if (state.selection.synapses.contains(keyOf(synapse))) {
+            set(synapse);
+            selection.synapses.insert(keyOf(synapse));  // the delay may be another
+        }
     }
-    change(state, std::move(circuit));
+    if (change(state, std::move(circuit))) state.selection = std::move(selection);
 }
 
 template <typename T>
@@ -218,7 +222,7 @@ void apply(AppState& state, const DeleteSelection&) {
 
 void apply(AppState& state, const ReverseSelection&) {
     Selection reversed{state.selection.neurons, {}};
-    for (const SynapseEnds& s : state.selection.synapses) reversed.synapses.insert({s.to, s.from});
+    for (const SynapseKey& s : state.selection.synapses) reversed.synapses.insert({s.to, s.from, s.delay});
     if (change(state, withReversed(state.circuit, state.selection))) {
         state.selection = std::move(reversed);
     }
@@ -323,8 +327,25 @@ void apply(AppState& state, const SelectNeuron& action) {
 
 void apply(AppState& state, const SelectSynapse& action) {
     if (!action.extend) state.selection = {};
-    select(state.selection.synapses, action.ends);
+    select(state.selection.synapses, action.synapse);
     state.selection = restricted(state.selection, state.circuit);
+}
+
+void apply(AppState& state, const SelectParallel& action) {
+    if (!action.extend) state.selection = {};
+    std::set<SynapseKey>& selected = state.selection.synapses;
+    std::set<SynapseKey> added;
+    for (const Synapse& s : state.circuit.synapses) {
+        if (s.from == action.from && s.to == action.to && !selected.contains(keyOf(s))) {
+            added.insert(keyOf(s));
+        }
+    }
+    if (added.empty()) {
+        std::erase_if(selected, [&](const SynapseKey& s) {
+            return s.from == action.from && s.to == action.to;
+        });
+    }
+    selected.merge(added);
 }
 
 void apply(AppState& state, const SelectArea& action) {

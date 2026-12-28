@@ -35,22 +35,26 @@ public:
         const ImDrawListFlags flags = draw_.Flags;
         if (simple_) draw_.Flags &= ~ImDrawListFlags_AntiAliasedLines;
         for (const SynapseShape* shape : visible) {
-            const Synapse& synapse = circuit.synapses[shape->synapse];
-            // Constant light, without fading: a synapse that carries a spike at
-            // every step must not flicker.
-            const bool lit = sinceSpike[static_cast<std::size_t>(shape->from)] < synapse.delay;
+            const Look look = lookOf(*shape, sinceSpike[static_cast<std::size_t>(shape->from)]);
             if (simple_) {
                 draw_.AddLine(view_.toScreen(shape->path[0]), view_.toScreen(shape->path[3]),
-                              isSelected(synapse) ? color::kSelected : withAlpha(colorOf(synapse), 0.7),
+                              look.selected ? color::kSelected : withAlpha(look.plain, 0.7),
                               0.5f);
             } else if (shape->kind == SynapseShape::Kind::Contact) {
-                drawContact(*shape, synapse, lit);
+                drawContact(*shape, look);
             } else {
-                drawCurve(*shape, synapse, lit);
+                drawCurve(*shape, look);
             }
         }
 
         draw_.Flags = flags;
+        // Above every curve, so that none crosses a number.
+        for (const Label& label : labels_) {
+            draw_.AddRectFilled({label.middle.x - label.half.x, label.middle.y - label.half.y},
+                                {label.middle.x + label.half.x, label.middle.y + label.half.y},
+                                withAlpha(color::kBackground, textAlpha_));
+            text(ui_.bold, 0.17, label.middle, label.color, label.value);
+        }
         for (std::size_t i = 0; i < circuit.neurons.size(); ++i) {
             const Point c = shape_.centers[i];
             if (isVisible({c, c, c, c})) drawNeuron(i, sinceSpike[i] == 0);
@@ -59,13 +63,42 @@ public:
     }
 
 private:
-    static ImU32 colorOf(const Synapse& synapse, bool lit = false) {
-        if (synapse.weight > 0) return lit ? color::kExcitesLit : color::kExcites;
-        return lit ? color::kInhibitsLit : color::kInhibits;
-    }
+    // How to draw a synapse, or several merged ones.
+    struct Look {
+        bool excites = false;
+        bool inhibits = false;
+        bool selected = false;  // at least one
+        ImU32 plain = 0;
+        ImU32 color = 0;  // the plain one, or lighter if a spike is travelling
+        std::string weight, delay;  // empty for the default values
+    };
 
-    bool isSelected(const Synapse& synapse) const {
-        return state_.selection.synapses.contains({synapse.from, synapse.to});
+    Look lookOf(const SynapseShape& shape, std::int64_t sinceSpike) const {
+        Look look;
+        bool lit = false;
+        const auto add = [&](const Synapse& s) {
+            (s.weight > 0 ? look.excites : look.inhibits) = true;
+            look.selected = look.selected || state_.selection.synapses.contains(keyOf(s));
+            // Constant light, without fading: a synapse that carries a spike at
+            // every step must not flicker.
+            lit = lit || sinceSpike < s.delay;
+        };
+        const auto& synapses = state_.circuit.synapses;
+        if (shape.merged.empty()) {
+            const Synapse& s = synapses[shape.synapse];
+            add(s);
+            if (std::abs(s.weight) != 1) look.weight = signedText(s.weight);
+            if (s.delay != 1) look.delay = "d" + std::to_string(s.delay);
+        } else {
+            for (const std::size_t k : shape.merged) add(synapses[k]);
+            look.weight = "×" + std::to_string(shape.merged.size());
+        }
+        look.plain = !look.inhibits ? color::kExcites : !look.excites ? color::kInhibits : color::kMixed;
+        look.color = !lit             ? look.plain
+                     : !look.inhibits ? color::kExcitesLit
+                     : !look.excites  ? color::kInhibitsLit
+                                      : color::kMixedLit;
+        return look;
     }
 
     bool isVisible(const Curve& points) const {
@@ -102,17 +135,8 @@ private:
                       withAlpha(color, textAlpha_), value.c_str());
     }
 
-    static std::string weightText(const Synapse& synapse) {
-        if (std::abs(synapse.weight) == 1) return "";
-        return (synapse.weight > 0 ? "+" : "−") + std::to_string(std::abs(synapse.weight));
-    }
-
-    static std::string delayText(const Synapse& synapse) {
-        return synapse.delay == 1 ? "" : "d" + std::to_string(synapse.delay);
-    }
-
-    void drawCurve(const SynapseShape& shape, const Synapse& synapse, bool lit) {
-        const ImU32 color = colorOf(synapse, lit);
+    void drawCurve(const SynapseShape& shape, const Look& look) {
+        const ImU32 color = look.color;
         const float thickness = std::clamp(view_.pixels(0.032), 1.0f, 5.0f);
         const Point end = shape.path[3];
         const double tip = kArrowLength - 0.01;
@@ -129,27 +153,28 @@ private:
                             static_cast<float>(start), static_cast<float>(start + kLoopSweep));
             draw_.PathStroke(ink, width);
         };
-        if (isSelected(synapse)) {
+        if (look.selected) {
             const ImU32 glow = withAlpha(color::kSelected, 0.55);
             line(glow, thickness + 6);
             draw_.AddLine(view_.toScreen(end), at(end, shape.arrival, tip, 0), glow, thickness + 6);
         }
         line(color, thickness);
-        if (synapse.weight > 0) {
-            draw_.AddTriangleFilled(at(end, shape.arrival, 0, -0.085), at(end, shape.arrival, tip, 0),
-                                    at(end, shape.arrival, 0, 0.085), color);
+        // Narrower when many arrive on the same side.
+        const double width = std::clamp(2.0 / static_cast<double>(shape.lanes), 0.5, 1.0);
+        if (look.excites) {
+            draw_.AddTriangleFilled(at(end, shape.arrival, 0, -0.085 * width), at(end, shape.arrival, tip, 0),
+                                    at(end, shape.arrival, 0, 0.085 * width), color);
         } else {
             draw_.AddLine(view_.toScreen(end), at(end, shape.arrival, tip - kBarThickness, 0), color, thickness);
-            box(end, shape.arrival, tip - kBarThickness, tip, -0.1, 0.1, color);
+            box(end, shape.arrival, tip - kBarThickness, tip, -0.1 * width, 0.1 * width, color);
         }
 
-        std::string label = weightText(synapse);
-        const std::string delay = delayText(synapse);
-        if (!label.empty() && !delay.empty()) label += " ";
-        label += delay;
+        std::string label = look.weight;
+        if (!label.empty() && !look.delay.empty()) label += " ";
+        label += look.delay;
         if (label.empty() || textAlpha_ == 0) return;
         // The label interrupts the line, but stays outside a loop.
-        ImVec2 middle = view_.toScreen(pointAlong(shape, shape.twoWay ? 0.38 : 0.5));
+        ImVec2 middle = view_.toScreen(pointAlong(shape, shape.labelAt));
         const float pixels = std::round(view_.pixels(0.17));
         const ImVec2 extent = ui_.bold->CalcTextSizeA(pixels, FLT_MAX, 0, label.c_str());
         const ImVec2 half{extent.x / 2 + view_.pixels(0.04), extent.y / 2};
@@ -160,21 +185,18 @@ private:
             middle.x += static_cast<float>(out.x) * half.x;
             middle.y += static_cast<float>(out.y) * half.y;
         }
-        draw_.AddRectFilled({middle.x - half.x, middle.y - half.y},
-                            {middle.x + half.x, middle.y + half.y},
-                            withAlpha(color::kBackground, textAlpha_));
-        text(ui_.bold, 0.17, middle, color, label);
+        labels_.push_back({middle, half, color, label});
     }
 
-    void drawContact(const SynapseShape& shape, const Synapse& synapse, bool lit) {
-        const ImU32 color = colorOf(synapse, lit);
+    void drawContact(const SynapseShape& shape, const Look& look) {
+        const ImU32 color = look.color;
         const Point start = shape.path[0];
         const Point d = shape.arrival;
         const double length = 1 - 2 * kApothem;
-        // Two lanes leave a small gap between them.
-        const double half = shape.twoWay ? kLaneOffset - 0.012 : kBridgeHalfWidth;
+        // Lanes leave a small gap between them.
+        const double half = laneHalfWidth(shape.lanes) - (shape.lanes > 1 ? 0.012 : 0);
         box(start, d, 0, length, -half, half, withAlpha(color, 0.33));
-        if (synapse.weight > 0) {
+        if (look.excites) {
             const double shoulder = length * 0.6;
             const ImVec2 arrow[] = {at(start, d, 0, -half), at(start, d, shoulder, -half),
                                     at(start, d, length, 0), at(start, d, shoulder, half),
@@ -185,14 +207,15 @@ private:
             box(start, d, length - kBarThickness, length, -half, half, color);
         }
 
-        if (isSelected(synapse)) {
+        if (look.selected) {
             draw_.AddQuad(at(start, d, 0, -half), at(start, d, length, -half),
                           at(start, d, length, half), at(start, d, 0, half), color::kSelected, 2.5f);
         }
 
-        const std::string weight = weightText(synapse);
-        const std::string delay = delayText(synapse);
-        const double size = shape.twoWay ? 0.075 : 0.105;
+        if (hidesText(shape) && shape.merged.empty()) return;
+        const std::string& weight = look.weight;
+        const std::string& delay = look.delay;
+        const double size = shape.lanes > 1 ? 0.075 : 0.105;
         const ImVec2 middle = at(start, d, length * 0.45, 0);
         if (!weight.empty() && !delay.empty()) {
             const float line = view_.pixels(size) * 0.55f;
@@ -264,10 +287,40 @@ private:
              threshold);
     }
 
+    // Whether weight and delay are missing from the drawing.
+    static bool hidesText(const SynapseShape& shape) {
+        const bool narrow = shape.kind == SynapseShape::Kind::Contact && shape.lanes > 2;
+        return narrow || !shape.merged.empty();
+    }
+
+    // Weight and delay of the synapses under the mouse, when they are not written.
+    void drawSynapseTooltip(Point mouse) {
+        const Hit hit = hitTest(shape_, mouse, kPickDistance / scale_);
+        if (hit.kind != Hit::Kind::Synapse) return;
+        const auto shape = std::ranges::find(shape_.synapses, hit.index, &SynapseShape::synapse);
+        if (shape == shape_.synapses.end() || !hidesText(*shape)) return;
+        constexpr std::size_t kMaxLines = 12;
+        std::vector<std::size_t> shown = shape->merged;
+        if (shown.empty()) shown = {shape->synapse};
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{8, 6});
+        ImGui::BeginTooltip();
+        for (std::size_t i = 0; i < std::min(shown.size(), kMaxLines); ++i) {
+            const Synapse& s = state_.circuit.synapses[shown[i]];
+            const std::string line = "peso " + signedText(s.weight) + ", ritardo " + std::to_string(s.delay);
+            ImGui::PushStyleColor(ImGuiCol_Text, s.weight > 0 ? color::kExcites : color::kInhibits);
+            ImGui::TextUnformatted(line.c_str());
+            ImGui::PopStyleColor();
+        }
+        if (shown.size() > kMaxLines) ImGui::TextUnformatted("…");
+        ImGui::EndTooltip();
+        ImGui::PopStyleVar();
+    }
+
     // The whole label, when it is cut or too small to read.
     void drawTooltip() {
-        if (!ImGui::IsItemHovered() || ui_.gesture.kind != Gesture::Kind::None) return;
+        if (!ImGui::IsItemHovered() || ui_.gesture.kind != Gesture::Kind::None || state_.placing) return;
         const Point mouse = toPlane(view_.camera, view_.fromCenter(ImGui::GetIO().MousePos));
+        drawSynapseTooltip(mouse);
         for (std::size_t i = 0; i < shape_.centers.size(); ++i) {
             const Point c = shape_.centers[i];
             const std::string& label = state_.circuit.neurons[i].label;
@@ -291,6 +344,14 @@ private:
     double scale_;
     double textAlpha_;
     bool simple_ = false;
+
+    // Weight and delay of a curve.
+    struct Label {
+        ImVec2 middle, half;
+        ImU32 color;
+        std::string value;
+    };
+    std::vector<Label> labels_;
 };
 
 }  // namespace
