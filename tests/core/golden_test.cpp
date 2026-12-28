@@ -9,7 +9,7 @@ using namespace hexaxon;
 
 TEST_CASE("the engine reproduces the golden traces at every step") {
     const auto paths = test::filesIn("tests/golden", ".json");
-    REQUIRE(paths.size() >= 15);
+    REQUIRE(paths.size() >= 19);
     for (const auto& path : paths) {
         CAPTURE(path.string());
         const auto golden = nlohmann::json::parse(test::readText(path));

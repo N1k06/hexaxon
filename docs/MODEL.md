@@ -16,7 +16,7 @@ Il tempo è discreto: t = 0, 1, 2, … Tutte le quantità sono intere.
 | Rᵢ | `refractory` | 0 … 10⁶ | 0 | passi dopo lo spike in cui ignora ogni ingresso |
 | λᵢ | `leak` | 0 … θᵢ − 1 | 0 | potenziale perso a ogni passo |
 
-**Sinapsi** j → i, al più una per ogni coppia ordinata. È ammessa j = i.
+**Sinapsi** j → i, al più una per ogni ritardo: tra gli stessi due neuroni, nello stesso verso, possono essercene più d'una se i ritardi sono tutti diversi. Con lo stesso ritardo sarebbero equivalenti a una sola, con la somma dei pesi. È ammessa j = i.
 
 | Simbolo | Campo | Valori | Default | Significato |
 |---|---|---|---|---|

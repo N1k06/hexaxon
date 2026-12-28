@@ -2,6 +2,7 @@
 
 #include <map>
 #include <set>
+#include <tuple>
 #include <unordered_set>
 #include <utility>
 
@@ -63,7 +64,7 @@ std::optional<std::string> findError(const Circuit& circuit) {
         }
     }
 
-    std::set<std::pair<std::int32_t, std::int32_t>> pairs;
+    std::set<std::tuple<std::int32_t, std::int32_t, std::int32_t>> used;
     for (const Synapse& synapse : circuit.synapses) {
         const std::string name =
             "sinapsi " + std::to_string(synapse.from) + " → " + std::to_string(synapse.to);
@@ -77,8 +78,8 @@ std::optional<std::string> findError(const Circuit& circuit) {
         }
         if (auto e = checkRange(name, "weight", synapse.weight, -kMaxWeight, kMaxWeight)) return e;
         if (auto e = checkRange(name, "delay", synapse.delay, 1, kMaxDelay)) return e;
-        if (!pairs.insert({synapse.from, synapse.to}).second) {
-            return name + ": sinapsi ripetuta";
+        if (!used.insert({synapse.from, synapse.to, synapse.delay}).second) {
+            return name + ": ne esiste già una con ritardo " + std::to_string(synapse.delay);
         }
     }
     return std::nullopt;

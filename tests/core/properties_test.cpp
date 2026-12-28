@@ -29,7 +29,8 @@ private:
     std::mt19937 engine_;
 };
 
-Circuit randomCircuit(Random& random) {
+// Every other circuit has more synapses between the same neurons.
+Circuit randomCircuit(Random& random, bool parallel) {
     constexpr int kWeights[] = {-3, -2, -1, 1, 1, 2, 3};
     constexpr int kDelays[] = {1, 1, 2, 3, 7};
     Circuit c;
@@ -46,7 +47,11 @@ Circuit randomCircuit(Random& random) {
     }
     for (int a = 1; a <= count; ++a) {
         for (int b = 1; b <= count; ++b) {
-            if (random.chance(30)) {
+            if (parallel) {
+                for (const int delay : {1, 2, 3, 7}) {
+                    if (random.chance(12)) c.synapses.push_back({a, b, kWeights[random.between(0, 6)], delay});
+                }
+            } else if (random.chance(30)) {
                 c.synapses.push_back({a, b, kWeights[random.between(0, 6)], kDelays[random.between(0, 4)]});
             }
         }
@@ -74,7 +79,7 @@ void forRandomCircuits(Check check) {
     std::size_t spikes = 0;
     for (int k = 0; k < kCircuits; ++k) {
         CAPTURE(k);
-        const Circuit circuit = randomCircuit(random);
+        const Circuit circuit = randomCircuit(random, k % 2 == 1);
         const Raster raster = run(circuit);
         for (const auto& row : raster) spikes += row.size();
         check(circuit, raster, random);
@@ -123,6 +128,9 @@ TEST_CASE("P4: the order of neurons and synapses does not matter") {
         std::shuffle(c.neurons.begin(), c.neurons.end(), random.engine());
         std::shuffle(c.synapses.begin(), c.synapses.end(), random.engine());
         Raster shuffled = run(c);
+        Circuit reordered = c;
+        std::shuffle(reordered.synapses.begin(), reordered.synapses.end(), random.engine());
+        REQUIRE(compile(reordered) == compile(c));  // so that the simulation goes on
         for (auto& row : shuffled) {
             // Ids are 1, 2, ... in the original order.
             for (auto& i : row) i = c.neurons[static_cast<std::size_t>(i)].id - 1;

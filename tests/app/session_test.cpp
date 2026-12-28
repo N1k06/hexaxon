@@ -39,9 +39,10 @@ struct Moment {
 }  // namespace
 
 TEST_CASE("trace and explanations agree with the simulator on random networks") {
-    for (int k = 0; k < 8; ++k) {
+    for (int k = 0; k < 12; ++k) {
         CAPTURE(k);
-        const Network net = network("tests/golden/random-" + std::to_string(k) + ".hxn");
+        const std::string name = k < 8 ? "random-" + std::to_string(k) : "parallel-" + std::to_string(k - 8);
+        const Network net = network("tests/golden/" + name + ".hxn");
         const auto count = static_cast<std::int32_t>(net.size());
         constexpr std::int64_t kSteps = 250;  // more than two snapshots
         Session session(net);
