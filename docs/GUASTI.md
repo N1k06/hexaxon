@@ -78,6 +78,7 @@ ctest --preset debug
 | Velocità sbagliata, o finestra che si blocca | `src/app/state.cpp` | `tick` |
 | Il clic prende l'elemento sbagliato | `src/ui/geometry.cpp` | `hitTest` |
 | Un trascinamento fa la cosa sbagliata | `src/ui/gestures.cpp` | `startDrag`, `release` |
+| Corsie, ventaglio o numero sul ponte sbagliati | `src/ui/geometry.cpp` | `shapeOf`, `connect` |
 | Una curva parte dal lato sbagliato | `src/ui/geometry.cpp` | `sideTowards`, `shapeOf` |
 | Neuroni o sinapsi disegnati male | `src/ui/circuit_view.cpp` | `drawCircuit` |
 | Una scorciatoia non risponde | `src/ui/ui.cpp` | `handleShortcuts` |
@@ -405,7 +406,7 @@ Condizioni che il codice dà per vere. Romperne una provoca guasti lontani da do
 
 1. **Solo `update`, `tick` e il codice che chiamano cambiano `AppState`.** L'interfaccia riceve lo stato `const`.
 2. **Il simulatore riceve solo circuiti validi.** `compile` non controlla.
-3. **Indice ≠ id.** Selezione e sinapsi usano id; motore, raster e geometria usano indici.
+3. **Indice ≠ id.** Selezione e sinapsi usano id; motore, raster e geometria usano indici. Una sinapsi si riconosce da partenza, arrivo **e ritardo**: due soli id non bastano.
 4. **`simulator().spikes()` è in ordine crescente.** Diverse funzioni ci fanno una ricerca binaria.
 5. **Ogni cambio di circuito aumenta `state.revision`.** La geometria e le anteprime si ricalcolano solo per questo.
 6. **Le sinapsi nuove si aggiungono in fondo.** L'anteprima capisce quali sono nuove dalla posizione.

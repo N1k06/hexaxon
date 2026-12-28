@@ -16,16 +16,20 @@
 
 namespace hexaxon {
 
-struct SynapseEnds {
+// Tells a synapse from all the others.
+struct SynapseKey {
     std::int32_t from = 0;
     std::int32_t to = 0;
+    std::int32_t delay = 1;
 
-    auto operator<=>(const SynapseEnds&) const = default;
+    auto operator<=>(const SynapseKey&) const = default;
 };
+
+inline SynapseKey keyOf(const Synapse& s) { return {s.from, s.to, s.delay}; }
 
 struct Selection {
     std::set<std::int32_t> neurons;  // ids
-    std::set<SynapseEnds> synapses;
+    std::set<SynapseKey> synapses;
 
     bool empty() const { return neurons.empty() && synapses.empty(); }
     bool operator==(const Selection&) const = default;

@@ -26,13 +26,13 @@ TEST_CASE("a new neuron receives from all its neighbours") {
     // ids: E 1, SE 2, SW 3, W 4, NW 5, NE 6
     const Circuit after = withNeuron(c, 9, {0, 0}, true);
     CHECK_FALSE(findError(after));
-    std::set<SynapseEnds> made;
+    std::set<SynapseKey> made;
     for (const Synapse& s : after.synapses) {
         CHECK(s.weight == 1);
         CHECK(s.delay == 1);
         made.insert({s.from, s.to});
     }
-    CHECK(made == std::set<SynapseEnds>{{1, 9}, {2, 9}, {3, 9}, {4, 9}, {5, 9}, {6, 9}});
+    CHECK(made == std::set<SynapseKey>{{1, 9}, {2, 9}, {3, 9}, {4, 9}, {5, 9}, {6, 9}});
     CHECK(withNeuron(c, 9, {0, 0}, false).synapses.empty());
 }
 

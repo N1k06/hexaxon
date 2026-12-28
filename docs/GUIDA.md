@@ -253,6 +253,7 @@ La finestra ha quattro zone: la **barra** in alto, il **canvas** con il circuito
 - **Blu con freccia**: sinapsi eccitatoria. **Arancione con barretta**: inibitoria.
 - Il **peso** è scritto solo se diverso da ±1, il **ritardo** solo se diverso da 1, per esempio `d9`.
 - Due neuroni confinanti collegati appaiono **attaccati**, uniti da un ponte colorato. Se resta un vuoto, non c'è sinapsi.
+- Un ponte **diviso in corsie** contiene più sinapsi. Un ponte con **×3** ne contiene tre nello stesso verso, con ritardi diversi: passaci sopra col mouse per leggerle, cliccalo per averne l'elenco nell'ispettore.
 - **Riempimento parziale**: il potenziale rispetto alla soglia. **Pieno e più chiaro**: ha sparato in questo passo. **Attenuato**: refrattario.
 - Una **sinapsi più chiara** sta trasportando almeno uno spike: resta accesa per tanti passi quanto è il suo ritardo.
 
@@ -268,6 +269,7 @@ L'etichetta in basso a sinistra nel canvas dice in che modalità sei: **Selezion
 | Crearne molti | premere `D` o il pulsante **Disegna**: un neurone chiaro segue il mouse e un clic lo posa; `D` o Esc per smettere |
 | Creare una sinapsi | trascinare dal **bordo** di un neurone a un altro; il contorno si illumina quando sei nel punto giusto |
 | Crearla inibitoria | lo stesso, tenendo Alt |
+| Creare una seconda sinapsi nello stesso verso | cambiare il ritardo della prima nell'ispettore, poi trascinare di nuovo: le nuove nascono con ritardo 1 |
 | Collegare un neurone a sé stesso | trascinare dal bordo, uscire e rientrare |
 | Spostare | trascinare dal **centro**; il contorno rosso indica un posto occupato |
 | Selezionare più elementi | Shift+clic, oppure un rettangolo partendo dal vuoto |

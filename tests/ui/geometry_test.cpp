@@ -1,6 +1,7 @@
 #include "ui/geometry.h"
 
 #include <cmath>
+#include <numbers>
 
 #include <doctest/doctest.h>
 
@@ -106,9 +107,9 @@ TEST_CASE("contacts, curves and loops of the detector are drawn as in canvas.png
 
     const SynapseShape& forth = find(c, shape, 2, 3);
     const SynapseShape& back = find(c, shape, 3, 2);
-    CHECK(forth.twoWay);
-    CHECK(back.twoWay);
-    CHECK_FALSE(find(c, shape, 1, 2).twoWay);
+    CHECK(forth.lanes == 2);
+    CHECK(back.lanes == 2);
+    CHECK(find(c, shape, 1, 2).lanes == 1);
     CHECK(forth.path[0].y == doctest::Approx(center(2).y + kLaneOffset));
     CHECK(back.path[0].y == doctest::Approx(center(2).y - kLaneOffset));
     CHECK(forth.path[3].y == doctest::Approx(forth.path[0].y));
@@ -124,6 +125,107 @@ TEST_CASE("neighbours with a synapse are contacts") {
         CHECK(distance(s.path[0], s.path[3]) == doctest::Approx(1 - 2 * kApothem));
     }
     CHECK(shape.synapses.size() == file.circuit->synapses.size());
+}
+
+TEST_CASE("up to two bridges each way are side by side, each keeping to its right") {
+    Circuit c;
+    c.neurons = {{.id = 1}, {.id = 2, .position = {1, 0}}};
+    c.synapses = {{1, 2, 1, 2}, {1, 2, 1, 1}};
+    CircuitShape shape = shapeOf(c);
+    REQUIRE(shape.synapses.size() == 2);
+    CHECK(shape.synapses[0].synapse == 0);
+    CHECK(shape.synapses[0].path[0].y == doctest::Approx(kLaneOffset));  // by delay
+    CHECK(shape.synapses[1].path[0].y == doctest::Approx(-kLaneOffset));
+
+    c.synapses = {{1, 2, 1, 1}, {1, 2, 1, 2}, {2, 1, 1, 1}, {2, 1, 1, 2}};
+    shape = shapeOf(c);
+    REQUIRE(shape.synapses.size() == 4);
+    const double width = 2 * laneHalfWidth(4);
+    const double expected[] = {0.5, 1.5, -0.5, -1.5};
+    for (std::size_t k = 0; k < 4; ++k) {
+        const SynapseShape& s = shape.synapses[k];
+        CHECK(s.lanes == 4);
+        CHECK(s.merged.empty());
+        CHECK(s.path[0].y == doctest::Approx(expected[k] * width));
+        CHECK(s.path[3].y == doctest::Approx(s.path[0].y));
+        CHECK(std::abs(s.path[0].y) + width / 2 <= kApothem * std::numbers::inv_sqrt3);  // within the side
+        const Hit hit = hitTest(shape, {0.5, s.path[0].y}, 0.08);
+        CHECK(hit.kind == Hit::Kind::Synapse);
+        CHECK(hit.index == k);
+    }
+}
+
+TEST_CASE("three or more bridges one way are one; the other way keeps its own") {
+    Circuit c;
+    c.neurons = {{.id = 1}, {.id = 2, .position = {1, 0}}};
+    c.synapses = {{1, 2, 1, 5}, {1, 2, -1, 1}, {1, 2, 1, 3}};
+    CircuitShape shape = shapeOf(c);
+    REQUIRE(shape.synapses.size() == 1);
+    CHECK(shape.synapses[0].merged == std::vector<std::size_t>{1, 2, 0});  // by delay
+    CHECK(shape.synapses[0].synapse == 1);
+    CHECK(shape.synapses[0].lanes == 1);
+
+    c.synapses.push_back({2, 1, 1, 1});
+    c.synapses.push_back({2, 1, 1, 2});
+    shape = shapeOf(c);
+    REQUIRE(shape.synapses.size() == 3);
+    for (const SynapseShape& s : shape.synapses) {
+        CHECK(s.lanes == 3);
+        CHECK(s.merged.size() == (s.from == 0 ? 3 : 0));
+    }
+}
+
+TEST_CASE("curves between the same neurons are all drawn, apart from each other") {
+    for (const Hex to : {Hex{4, 0}, Hex{1, 1}, Hex{-1, 2}, Hex{-3, 1}, Hex{2, -5}}) {
+        CAPTURE(to.q);
+        CAPTURE(to.r);
+        Circuit c;
+        c.neurons = {{.id = 1}, {.id = 2, .position = to}};
+        c.synapses = {{1, 2, 1, 1}, {1, 2, 1, 2}, {1, 2, 1, 3}, {2, 1, 1, 1}, {2, 1, 1, 2}};
+        const CircuitShape shape = shapeOf(c);
+        REQUIRE(shape.synapses.size() == 5);
+        for (std::size_t k = 0; k < 5; ++k) {
+            const SynapseShape& s = shape.synapses[k];
+            CHECK(s.kind == SynapseShape::Kind::Curve);
+            CHECK(s.merged.empty());
+            const Point middle = pointAlong(s, 0.5);
+            const Hit hit = hitTest(shape, middle, 0.05);
+            CHECK(hit.kind == Hit::Kind::Synapse);
+            CHECK(hit.index == k);
+            for (std::size_t j = 0; j < k; ++j) {
+                const SynapseShape& other = shape.synapses[j];
+                CHECK(distance(middle, pointAlong(other, 0.5)) > 0.15);
+                CHECK(distance(pointAlong(s, s.labelAt), pointAlong(other, other.labelAt)) > 0.17);
+            }
+            // The tip of the arrow touches the neuron it reaches.
+            const Point tip{s.path[3].x + s.arrival.x * kArrowLength, s.path[3].y + s.arrival.y * kArrowLength};
+            const Point center = shape.centers[static_cast<std::size_t>(s.to)];
+            const Hit reached = hitNeuron(shape, {tip.x + (center.x - tip.x) * 0.05, tip.y + (center.y - tip.y) * 0.05}, 0);
+            CHECK(reached.kind == Hit::Kind::Border);
+            CHECK(reached.index == static_cast<std::size_t>(s.to));
+        }
+    }
+}
+
+TEST_CASE("two loops are on different sides, even without free ones; three are one") {
+    Circuit c;
+    c.neurons = {{.id = 1}};
+    c.synapses = {{1, 1, 1, 1}, {1, 1, 1, 2}};
+    for (const bool crowded : {false, true}) {
+        CAPTURE(crowded);
+        if (crowded) {
+            for (const Hex n : kNeighbours) {
+                c.neurons.push_back({.id = static_cast<std::int32_t>(c.neurons.size()) + 1, .position = n});
+            }
+        }
+        const CircuitShape shape = shapeOf(c);
+        REQUIRE(shape.synapses.size() == 2);
+        CHECK(distance(shape.synapses[0].loopCenter, shape.synapses[1].loopCenter) > 2 * kLoopRadius);
+    }
+    c.synapses.push_back({1, 1, 1, 9});
+    const CircuitShape shape = shapeOf(c);
+    REQUIRE(shape.synapses.size() == 1);
+    CHECK(shape.synapses[0].merged.size() == 3);
 }
 
 TEST_CASE("what lies under a point") {

@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <numbers>
+#include <numeric>
+#include <tuple>
 #include <unordered_map>
 
 namespace hexaxon {
@@ -24,15 +26,36 @@ std::uint64_t key(std::int32_t a, std::int32_t b) {
     return (std::uint64_t{static_cast<std::uint32_t>(a)} << 32) | static_cast<std::uint32_t>(b);
 }
 
-// Curve leaving side `out` of a neuron and entering side `in` of another.
-Curve connect(Point from, int out, Point to, int in, double lane, double gap) {
+// Path leaving side `out` of a neuron and entering side `in` of another.
+// `lane` counts from the middle one, to the right of the direction of travel.
+void connect(SynapseShape& s, Point from, int out, Point to, int in, double lane) {
+    const bool contact = s.kind == SynapseShape::Kind::Contact;
+    const double gap = contact ? 0 : kArrowLength;
     const Point n0 = sideNormal(out);
     const Point n1 = sideNormal(in);
-    // Both ends move to the right of the direction of travel.
-    const Point p0 = plus(plus(from, n0, kApothem), {-n0.y, n0.x}, lane);
-    const Point p3 = plus(plus(to, n1, kApothem + gap), {n1.y, -n1.x}, lane);
+    const Point right0{-n0.y, n0.x};
+    const Point right1{n1.y, -n1.x};
+    const double side = s.lanes > 1 ? lane * 2 * laneHalfWidth(s.lanes) : 0;
+    const Point p0 = plus(plus(from, n0, kApothem), right0, side);
+    const Point p3 = plus(plus(to, n1, kApothem + gap), right1, side);
     const double reach = 0.4 * distance(p0, p3);
-    return {p0, plus(p0, n0, reach), plus(p3, n1, reach), p3};
+    s.path = {p0, plus(p0, n0, reach), plus(p3, n1, reach), p3};
+    s.arrival = {-n1.x, -n1.y};
+    if (contact || s.lanes <= 2) return;
+
+    // More than two curves open like a fan around the line between the neurons.
+    // Moving the inner points of a cubic moves its middle by 3/4 as much.
+    const double length = distance(from, to);
+    const Point ahead{(to.x - from.x) / length, (to.y - from.y) / length};
+    const Point right{-ahead.y, ahead.x};
+    const double bend = (lane * kFanSpacing - side) / 0.75;
+    s.path[1] = plus(plus(p0, ahead, reach), right, bend);
+    s.path[2] = plus(plus(p3, ahead, -reach), right, bend);
+    // The arrow follows the curve; its tip stays on the side.
+    const Point tip = plus(p3, n1, -gap);
+    const double approach = distance(s.path[2], tip);
+    s.arrival = {(tip.x - s.path[2].x) / approach, (tip.y - s.path[2].y) / approach};
+    s.path[3] = plus(tip, s.arrival, -gap);
 }
 
 double distanceToSegment(Point a, Point b, Point p) {
@@ -59,16 +82,28 @@ double distanceToCurve(const SynapseShape& shape, Point p) {
     return best;
 }
 
-// First of two adjacent free sides, clockwise from the top; the top if there are none.
-int loopSide(unsigned usedSides) {
-    for (int k = 0; k < 6; ++k) {
-        const int side = (4 + k) % 6;
-        if (!(usedSides & (1u << side)) && !(usedSides & (1u << ((side + 1) % 6)))) return side;
+// Bits of the two adjacent sides taken by a loop.
+unsigned loopSides(int side) {
+    return 1u << side | 1u << ((side + 1) % 6);
+}
+
+// First of two adjacent free sides, clockwise from the top. If there are none,
+// the first that is not taken by another loop.
+int loopSide(unsigned usedSides, unsigned loops) {
+    for (const unsigned taken : {usedSides | loops, loops}) {
+        for (int k = 0; k < 6; ++k) {
+            const int side = (4 + k) % 6;
+            if (!(taken & loopSides(side))) return side;
+        }
     }
     return 4;
 }
 
 }  // namespace
+
+double laneHalfWidth(std::size_t lanes) {
+    return lanes > 1 ? 2 * kLaneOffset / static_cast<double>(lanes) : kBridgeHalfWidth;
+}
 
 Point sideNormal(int side) {
     const double angle = side * std::numbers::pi / 3;
@@ -177,7 +212,7 @@ Hit hitTest(const CircuitShape& shape, Point point, double tolerance) {
     for (const SynapseShape& s : shape.synapses) {
         double reach = tolerance;
         if (s.kind == SynapseShape::Kind::Contact) {
-            reach = std::max(tolerance, s.twoWay ? kLaneOffset : kBridgeHalfWidth);
+            reach = std::max(tolerance, laneHalfWidth(s.lanes));
         }
         const auto [minX, maxX] = std::minmax({s.path[0].x, s.path[1].x, s.path[2].x, s.path[3].x});
         const auto [minY, maxY] = std::minmax({s.path[0].y, s.path[1].y, s.path[2].y, s.path[3].y});
@@ -217,46 +252,78 @@ CircuitShape shapeOf(const Circuit& circuit) {
         }
     }
 
-    std::unordered_map<std::uint64_t, std::size_t> pairs;
-    for (std::size_t k = 0; k < circuit.synapses.size(); ++k) {
-        pairs[key(circuit.synapses[k].from, circuit.synapses[k].to)] = k;
-    }
+    // Synapses from a neuron to another are next to each other, by delay.
+    const auto& synapses = circuit.synapses;
+    std::vector<std::size_t> order(synapses.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::ranges::sort(order, {}, [&](std::size_t k) {
+        return std::tie(synapses[k].from, synapses[k].to, synapses[k].delay);
+    });
+    std::unordered_map<std::uint64_t, std::size_t> parallel;
+    for (const Synapse& synapse : synapses) ++parallel[key(synapse.from, synapse.to)];
 
-    shape.synapses.reserve(circuit.synapses.size());
-    for (std::size_t k = 0; k < circuit.synapses.size(); ++k) {
-        const Synapse& synapse = circuit.synapses[k];
+    shape.synapses.reserve(synapses.size());
+    for (std::size_t first = 0; first < order.size();) {
+        const Synapse& synapse = synapses[order[first]];
+        const std::size_t count = parallel.at(key(synapse.from, synapse.to));
         SynapseShape s;
-        s.synapse = k;
         s.from = indexOf.at(synapse.from);
         s.to = indexOf.at(synapse.to);
-        if (s.from == s.to) {
-            s.kind = SynapseShape::Kind::Loop;
-            shape.synapses.push_back(s);
-            continue;
-        }
         const auto from = static_cast<std::size_t>(s.from);
         const auto to = static_cast<std::size_t>(s.to);
         const Hex a = circuit.neurons[from].position;
         const Hex b = circuit.neurons[to].position;
         const int out = sideTowards(a, b);
         const int in = sideTowards(b, a);
-        usedSides[from] |= 1u << out;
-        usedSides[to] |= 1u << in;
+        if (from == to) {
+            s.kind = SynapseShape::Kind::Loop;
+        } else {
+            usedSides[from] |= 1u << out;
+            usedSides[to] |= 1u << in;
+            const bool adjacent = a + kNeighbours[static_cast<std::size_t>(out)] == b;
+            s.kind = adjacent ? SynapseShape::Kind::Contact : SynapseShape::Kind::Curve;
+        }
 
-        const bool adjacent = a + kNeighbours[static_cast<std::size_t>(out)] == b;
-        s.kind = adjacent ? SynapseShape::Kind::Contact : SynapseShape::Kind::Curve;
-        s.twoWay = pairs.contains(key(synapse.to, synapse.from));
-        s.path = connect(shape.centers[from], out, shape.centers[to], in, s.twoWay ? kLaneOffset : 0,
-                         adjacent ? 0 : kArrowLength);
-        const Point n = sideNormal(in);
-        s.arrival = {-n.x, -n.y};
-        shape.synapses.push_back(s);
+        const auto drawn = [&](std::size_t n) {
+            return s.kind != SynapseShape::Kind::Curve && n > kMaxParallel ? std::size_t{1} : n;
+        };
+        const std::size_t forth = drawn(count);
+        if (forth < count) {
+            const auto begin = order.begin() + static_cast<std::ptrdiff_t>(first);
+            s.merged.assign(begin, begin + static_cast<std::ptrdiff_t>(count));
+        }
+        const auto opposite = parallel.find(key(synapse.to, synapse.from));
+        const bool twoWay = from != to && opposite != parallel.end();
+        const std::size_t back = twoWay ? drawn(opposite->second) : 0;
+        if (from != to) s.lanes = forth + back;
+        for (std::size_t k = 0; k < forth; ++k) {
+            s.synapse = order[first + k];
+            if (from != to) {
+                // Each direction keeps to its right.
+                const std::size_t slot = back + k;
+                const double middle = static_cast<double>(s.lanes - 1) / 2;
+                connect(s, shape.centers[from], out, shape.centers[to], in,
+                        static_cast<double>(slot) - middle);
+                if (s.lanes > 1) {
+                    // Alternate along the pair. Seen from the other end, slots
+                    // and fractions are both reversed.
+                    const bool near = (s.from < s.to ? slot : s.lanes - 1 - slot) % 2 == 1;
+                    const double part = s.lanes > 2 ? 0.3 : 0.38;
+                    s.labelAt = near == (s.from < s.to) ? part : 1 - part;
+                }
+            }
+            shape.synapses.push_back(s);
+        }
+        first += count;
     }
+    std::ranges::sort(shape.synapses, {}, &SynapseShape::synapse);
 
+    std::vector<unsigned> loops(circuit.neurons.size(), 0);
     for (SynapseShape& s : shape.synapses) {
         if (s.kind != SynapseShape::Kind::Loop) continue;
         const auto i = static_cast<std::size_t>(s.from);
-        const int out = loopSide(usedSides[i]);
+        const int out = loopSide(usedSides[i], loops[i]);
+        loops[i] |= loopSides(out);
         const int in = (out + 1) % 6;
         const Point center = shape.centers[i];
         const Point a = sideNormal(out);

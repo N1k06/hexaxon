@@ -44,7 +44,7 @@ public:
         std::vector<const Synapse*> synapses;
         if (!state_.selection.synapses.empty()) {
             for (const Synapse& s : state_.circuit.synapses) {
-                if (state_.selection.synapses.contains({s.from, s.to})) synapses.push_back(&s);
+                if (state_.selection.synapses.contains(keyOf(s))) synapses.push_back(&s);
             }
         }
         if (neurons.empty() && synapses.empty()) {
@@ -93,9 +93,6 @@ private:
 
     // The terms of the sum that crossed the threshold, as in docs/MODEL.md.
     void drawCause(const Neuron& neuron, const Cause& cause) {
-        const auto signedText = [](std::int64_t n) {
-            return (n < 0 ? "−" : "+") + std::to_string(n < 0 ? -n : n);
-        };
         title("Perché ha sparato");
         if (cause.kept > 0) value("rimasto da prima", signedText(cause.kept));
         if (cause.stimulus) value("stimolo", signedText(neuron.threshold));
@@ -112,12 +109,37 @@ private:
 
     void drawSynapses(const std::vector<const Synapse*>& synapses) {
         title(synapses.size() == 1 ? "Sinapsi" : std::to_string(synapses.size()) + " sinapsi");
-        if (synapses.size() == 1) {
+        const bool sameEnds = std::ranges::all_of(synapses, [&](const Synapse* s) {
+            return s->from == synapses.front()->from && s->to == synapses.front()->to;
+        });
+        if (sameEnds) {
             value("Da", nameOf(synapses.front()->from));
             value("A", nameOf(synapses.front()->to));
         }
         integer<SetWeight>("Peso", common(synapses, [](const Synapse& s) { return std::to_string(s.weight); }));
         integer<SetDelay>("Ritardo", common(synapses, [](const Synapse& s) { return std::to_string(s.delay); }));
+        if (synapses.size() > 1 && sameEnds) drawList(synapses);
+    }
+
+    // Synapses that may be drawn as one: a click selects one of them.
+    void drawList(std::vector<const Synapse*> synapses) {
+        std::ranges::sort(synapses, {}, &Synapse::delay);
+        ImGui::Dummy({0, 14});
+        title("Una per una");
+        for (const Synapse* s : synapses) {
+            const ImVec2 corner = ImGui::GetCursorScreenPos();
+            const std::string id = "##delay" + std::to_string(s->delay);
+            ImGui::SetCursorPosX(kMargin - 6);
+            if (ImGui::Selectable(id.c_str(), false, 0, {ImGui::GetWindowWidth() - 2 * kMargin + 12, 24})) {
+                actions_.push_back(SelectSynapse{keyOf(*s), false});
+            }
+            const float y = corner.y + (24 - ImGui::GetTextLineHeight()) / 2;
+            ImDrawList& draw = *ImGui::GetWindowDrawList();
+            const float left = ImGui::GetWindowPos().x;
+            draw.AddText({left + kMargin, y}, color::kDimText, ("ritardo " + std::to_string(s->delay)).c_str());
+            draw.AddText({left + column(), y}, s->weight > 0 ? color::kExcites : color::kInhibits,
+                         ("peso " + signedText(s->weight)).c_str());
+        }
     }
 
     std::string nameOf(std::int32_t id) const {

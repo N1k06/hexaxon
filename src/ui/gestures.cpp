@@ -10,7 +10,6 @@ namespace hexaxon {
 namespace {
 
 constexpr float kDragThreshold = 4;   // pixels
-constexpr double kPickDistance = 6;   // pixels around a curve
 
 bool contains(const View& view, ImVec2 p) {
     return p.x >= view.min.x && p.x < view.max.x && p.y >= view.min.y && p.y < view.max.y;
@@ -36,13 +35,18 @@ Hex dragOffset(const Gesture& gesture, Point mouse) {
     return nearestHex({mouse.x - gesture.start.x, mouse.y - gesture.start.y});
 }
 
-void click(const AppState& state, const Hit& hit, ActionQueue& actions) {
+void click(const AppState& state, const CircuitShape& shape, const Hit& hit, ActionQueue& actions) {
     const bool extend = ImGui::GetIO().KeyShift;
     if (hit.onNeuron()) {
         actions.push_back(SelectNeuron{state.circuit.neurons[hit.index].id, extend});
     } else if (hit.kind == Hit::Kind::Synapse) {
         const Synapse& s = state.circuit.synapses[hit.index];
-        actions.push_back(SelectSynapse{{s.from, s.to}, extend});
+        const auto drawn = std::ranges::find(shape.synapses, hit.index, &SynapseShape::synapse);
+        if (drawn != shape.synapses.end() && !drawn->merged.empty()) {
+            actions.push_back(SelectParallel{s.from, s.to, extend});
+        } else {
+            actions.push_back(SelectSynapse{keyOf(s), extend});
+        }
     } else if (!extend) {
         actions.push_back(ClearSelection{});
     }
@@ -63,11 +67,11 @@ void startDrag(const AppState& state, Gesture& gesture, ActionQueue& actions) {
 }
 
 // `under` is the neuron under the mouse, if any.
-void release(const AppState& state, const Gesture& gesture, const Hit& under, Point mouse,
-             ActionQueue& actions) {
+void release(const AppState& state, const CircuitShape& shape, const Gesture& gesture, const Hit& under,
+             Point mouse, ActionQueue& actions) {
     const ImGuiIO& io = ImGui::GetIO();
     switch (gesture.kind) {
-        case Gesture::Kind::Press: click(state, gesture.hit, actions); break;
+        case Gesture::Kind::Press: click(state, shape, gesture.hit, actions); break;
         case Gesture::Kind::Move:
             if (const Hex offset = dragOffset(gesture, mouse); offset != Hex{}) {
                 actions.push_back(MoveSelection{offset, !io.KeyCtrl});
@@ -294,7 +298,7 @@ void handleGestures(const AppState& state, UiState& ui, const View& view, Action
                 createsAt(state, ui, mouse)) {
                 gesture.kind = Gesture::Kind::Create;
             }
-            release(state, gesture, hitNeuron(ui.shape, mouse, kBorderOutside), mouse, actions);
+            release(state, ui.shape, gesture, hitNeuron(ui.shape, mouse, kBorderOutside), mouse, actions);
             // This frame is drawn before the action is applied: it must not
             // show the old places again.
             const Hex offset = dragOffset(gesture, mouse);

@@ -24,7 +24,8 @@ Riferimenti visivi: `canvas.png` e `contacts.png`. Valgono per forme, colori e d
 - **Dentro il neurone**: la soglia e, sopra, l'etichetta se c'è. Le etichette lunghe sono troncate e si leggono per intero passando sopra col mouse.
 - **Porte**: i lati sono i punti di attacco delle sinapsi. Il lato lo sceglie il programma, il più vicino alla direzione dell'altro neurone. L'utente non sceglie porte e non traccia percorsi.
 - **Sinapsi tra neuroni non confinanti**: curva che esce ed entra perpendicolare ai lati. Eccitatoria blu con freccia, inibitoria arancione con barretta: si distinguono anche senza colore. Il peso è scritto se diverso da ±1, il ritardo se diverso da 1 (`d9`).
-- **Andata e ritorno** tra due neuroni: le due curve si scostano ai lati. **Autosinapsi**: arco di cerchio su due lati adiacenti liberi, con peso e ritardo scritti all'esterno.
+- **Più sinapsi tra gli stessi due neuroni**, andata e ritorno o ritardi diversi nello stesso verso: le curve si affiancano, ognuna con la sua scritta. Ogni verso tiene la propria destra. Se sono più di due si aprono a ventaglio, e solo allora non sono perpendicolari ai lati.
+- **Autosinapsi**: arco di cerchio su due lati adiacenti liberi, con peso e ritardo scritti all'esterno. Se sono due, stanno su lati diversi; da tre in su si disegna un arco solo con il loro numero, come per i ponti.
 - **In simulazione**: il riempimento dal basso mostra v/θ; chi spara è pieno, in una sfumatura più chiara dello stesso colore (non gialla come in `canvas.png`); un neurone refrattario è attenuato. Una sinapsi che trasporta uno spike prende una sfumatura più chiara del suo colore, per tanti passi quanto è il ritardo, a partire da quello dello spike. La luce è costante, senza dissolvenze né parti in movimento: così una sinapsi usata a ogni passo resta accesa invece di sfarfallare.
 - La camera fa pan e zoom verso il cursore. Quando si riduce molto, etichette e puntini svaniscono. Da molto lontano, o con più di 5.000 sinapsi visibili, le sinapsi diventano linee sottili, che non si illuminano.
 
@@ -33,6 +34,7 @@ Riferimenti visivi: `canvas.png` e `contacts.png`. Valgono per forme, colori e d
 Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colorato riempie il vuoto tra i due lati. Se tra loro non c'è una sinapsi, il vuoto resta. Quindi attaccati significa collegati, sempre e solo.
 
 - **Aspetto del ponte**: punta verso l'arrivo se eccitatoria, barretta sul lato d'arrivo se inibitoria. Peso e ritardo, se diversi da ±1 e 1, stanno sul ponte. Con andata e ritorno il ponte si divide in due corsie.
+- **Più sinapsi nello stesso verso**: fino a due per verso ognuna ha la sua corsia, quindi al massimo quattro. Da tre in su quel verso ha un ponte solo, con scritto quante sono (`×3`): grigio con la punta se ci sono sia eccitatorie sia inibitorie, acceso se almeno una trasporta uno spike. Un clic le seleziona tutte. Dove peso e ritardo non ci stanno, con tre o quattro corsie o con il numero, si leggono passando sopra col mouse.
 - **Collegamento automatico**: quando un neurone creato, spostato, incollato o inserito diventa confinante con un altro, nasce una sinapsi con peso 1 e ritardo 1.
 - **Verso**: dal neurone creato prima a quello creato dopo, cioè dall'id minore al maggiore, da qualunque lato si trovino. Posando i neuroni uno dopo l'altro il segnale segue l'ordine in cui si disegna; un neurone nuovo riceve da tutti i vicini. Vale anche per spostamenti e incolla: i neuroni incollati sono i più recenti. In `contacts.png` il riquadro "Regola di default" mostra la regola precedente e non vale più.
 - **Quando non scatta**: se tra i due esiste già una sinapsi in qualunque verso, se erano già confinanti prima del gesto, o tenendo premuto Ctrl. Aprire un file non crea mai sinapsi.
@@ -70,7 +72,9 @@ I **menu** raccolgono gli stessi comandi: File (nuovo, apri, inserisci circuito,
 
 **Trova** apre un campo sul canvas: mentre si scrive viene selezionato e centrato il primo neurone la cui etichetta contiene il testo, senza distinguere le maiuscole. Invio passa al successivo, Esc chiude.
 
-L'**ispettore** a destra mostra e modifica i campi della selezione. Con più elementi selezionati, una modifica vale per tutti. Uno spostamento o un incolla che finirebbe su punti occupati non viene eseguito. Lo stesso vale per `R` se la sinapsi opposta esiste già.
+L'**ispettore** a destra mostra e modifica i campi della selezione. Con più elementi selezionati, una modifica vale per tutti. Uno spostamento o un incolla che finirebbe su punti occupati non viene eseguito. Lo stesso vale per `R`, per una sinapsi nuova o per un ritardo cambiato, se tra quei due neuroni ne esiste già una nello stesso verso e con lo stesso ritardo: un messaggio lo dice.
+
+Se sono selezionate più sinapsi tra gli stessi due neuroni, l'ispettore le elenca una per una, con ritardo e peso: un clic su una riga seleziona solo quella. Per aggiungere una seconda sinapsi si cambia prima il ritardo di quella che c'è, perché le nuove nascono con ritardo 1.
 
 ## Simulazione
 
@@ -103,7 +107,7 @@ Estensione `.hxn`, JSON leggibile. Esempi in `examples/`.
 - `id` interi positivi, unici, mai riassegnati. In lettura i campi omessi prendono il default di `MODEL.md`; `id`, `q`, `r`, `from`, `to` sono obbligatori.
 - Limiti non fissati da `MODEL.md`: `id` fino a 2³¹ − 1, `q` e `r` tra −10⁶ e 10⁶, istanti di `stimulus` da 0 a 2³¹ − 1, in ordine crescente e senza doppioni.
 - `format`, `version`, `neurons` e `synapses` sono obbligatori. Un campo sconosciuto è un errore, così un refuso non passa inosservato.
-- Un file non valido (campo fuori intervallo, id o posizione doppi, sinapsi verso un neurone inesistente, versione sconosciuta) non viene aperto. Il messaggio dice quale elemento è sbagliato e il circuito corrente resta intatto.
+- Un file non valido (campo fuori intervallo, id o posizione doppi, sinapsi verso un neurone inesistente o ripetuta con lo stesso ritardo, versione sconosciuta) non viene aperto. Il messaggio dice quale elemento è sbagliato e il circuito corrente resta intatto.
 - Aprire e salvare senza modifiche produce lo stesso contenuto. Si scrive sempre nella forma degli esempi, con tutti i campi espliciti: un file già in questa forma resta identico byte per byte.
 - Lo stato della simulazione non si salva: basta rieseguirla.
 - `hexaxon file.hxn` apre il file all'avvio. Se non è valido la finestra si apre con il circuito vuoto e il messaggio d'errore.
