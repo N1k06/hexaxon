@@ -99,6 +99,9 @@ struct SelectSynapse { SynapseKey synapse; bool extend; };
 struct SelectParallel { std::int32_t from; std::int32_t to; bool extend; };
 struct SelectArea { Point min; Point max; bool extend; };  // neurons with the center inside
 struct ClearSelection {};
+// The element after or before the only selected one. The camera moves if it is
+// out of the canvas.
+struct SelectNext { bool forward; Point canvasSize; };
 // Selects a neuron by label and shows it: the first one, or the next after the
 // selected one.
 struct FindNeuron { std::string text; bool next; };
@@ -123,7 +126,8 @@ using Action = std::variant<Leave, DiscardChanges, StayHere, Save, SaveAs, OpenF
                             ReverseSelection, Paste, Duplicate, Insert, InsertFile, Place,
                             CancelPlacing, FindNeuron, Undo, Redo, SetLabel, SetThreshold, SetRefractory,
                             SetLeak, SetStimulus, SetWeight, SetDelay, RejectInput, SelectNeuron,
-                            SelectSynapse, SelectParallel, SelectArea, ClearSelection, Run, Pause, StepOnce, Reset,
+                            SelectSynapse, SelectParallel, SelectArea, ClearSelection, SelectNext, Run, Pause,
+                            StepOnce, Reset,
                             SetSpeed, PulseSelection, GoToStep, PanCamera, ZoomCamera, ShowAll, FitCamera>;
 using ActionQueue = std::vector<Action>;
 

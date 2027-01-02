@@ -368,6 +368,28 @@ void apply(AppState& state, const SelectArea& action) {
 
 void apply(AppState& state, const ClearSelection&) { state.selection = {}; }
 
+void apply(AppState& state, const SelectNext& action) {
+    Selection next = nextSelection(state.circuit, state.selection, action.forward);
+    if (next == state.selection) return;
+    state.selection = std::move(next);
+    const auto center = [&](std::int32_t id) {
+        return toPlane(std::ranges::find(state.circuit.neurons, id, &Neuron::id)->position);
+    };
+    Point shown;
+    if (!state.selection.neurons.empty()) {
+        shown = center(*state.selection.neurons.begin());
+    } else {
+        const SynapseKey synapse = *state.selection.synapses.begin();
+        const Point from = center(synapse.from);
+        const Point to = center(synapse.to);
+        shown = {(from.x + to.x) / 2, (from.y + to.y) / 2};
+    }
+    const Point p = toScreen(state.camera, shown);
+    if (std::abs(p.x) <= action.canvasSize.x / 2 && std::abs(p.y) <= action.canvasSize.y / 2) return;
+    state.camera.center = shown;
+    state.autoFit = false;
+}
+
 void apply(AppState& state, const FindNeuron& action) {
     if (action.text.empty()) return;
     std::optional<std::int32_t> previous;

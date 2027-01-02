@@ -54,6 +54,7 @@ Due neuroni confinanti con una sinapsi si disegnano **attaccati**: un ponte colo
 | clic, Shift+clic, rettangolo dal vuoto | seleziona |
 | trascinare il corpo di un neurone | sposta la selezione, agganciata ai punti; se il neurone non è selezionato, prima seleziona solo lui. Durante il gesto i neuroni e le loro sinapsi si vedono già nel posto nuovo, con il contorno rosso se è occupato |
 | clic su una sinapsi, curva o ponte | la seleziona |
+| ← e → | con un solo elemento selezionato, selezionano il precedente e il successivo: prima i neuroni, poi le sinapsi, nell'ordine del circuito e ricominciando da capo. La vista si sposta solo se l'elemento è fuori dal canvas |
 | `R` | inverte il verso delle sinapsi selezionate |
 | Ctrl mentre si crea, si rilascia o si incolla | niente collegamento automatico |
 | Canc | elimina la selezione e le sinapsi collegate |

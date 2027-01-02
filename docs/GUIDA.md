@@ -273,6 +273,7 @@ L'etichetta in basso a sinistra nel canvas dice in che modalità sei: **Selezion
 | Collegare un neurone a sé stesso | trascinare dal bordo, uscire e rientrare |
 | Spostare | trascinare dal **centro**; il contorno rosso indica un posto occupato |
 | Selezionare più elementi | Shift+clic, oppure un rettangolo partendo dal vuoto |
+| Passare da un elemento all'altro | selezionarne uno e premere ← o →: scorrono tutti i neuroni, poi tutte le sinapsi |
 | Invertire una sinapsi | selezionarla e premere `R` |
 | Eliminare | Canc |
 | Annullare, ripetere | Ctrl+Z, Ctrl+Shift+Z |

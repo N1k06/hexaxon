@@ -269,7 +269,7 @@ struct SetThreshold { std::int32_t value; };
 struct Undo {};
 ```
 
-Sono 45, riunite in un `std::variant` che si chiama `Action`. Il nome descrive l'**intenzione**, non il gesto: `DeleteSelection`, non "premuto Canc". Così menu, scorciatoie e test usano la stessa azione.
+Sono 47, riunite in un `std::variant` che si chiama `Action`. Il nome descrive l'**intenzione**, non il gesto: `DeleteSelection`, non "premuto Canc". Così menu, scorciatoie e test usano la stessa azione.
 
 ### `update`
 

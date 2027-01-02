@@ -176,6 +176,25 @@ const Neuron* findLabel(const Circuit& circuit, std::string_view text,
     return nullptr;
 }
 
+Selection nextSelection(const Circuit& circuit, const Selection& selection, bool forward) {
+    if (selection.neurons.size() + selection.synapses.size() != 1) return selection;
+    const auto& [neurons, synapses] = circuit;
+    const std::size_t count = neurons.size() + synapses.size();
+    std::size_t current = 0;
+    if (!selection.neurons.empty()) {
+        const auto it = std::ranges::find(neurons, *selection.neurons.begin(), &Neuron::id);
+        current = static_cast<std::size_t>(it - neurons.begin());
+    } else {
+        const auto it = std::ranges::find_if(synapses, [&](const Synapse& s) {
+            return selection.synapses.contains(keyOf(s));
+        });
+        current = neurons.size() + static_cast<std::size_t>(it - synapses.begin());
+    }
+    const std::size_t next = (current + (forward ? 1 : count - 1)) % count;
+    if (next < neurons.size()) return {{neurons[next].id}, {}};
+    return {{}, {keyOf(synapses[next - neurons.size()])}};
+}
+
 Selection restricted(const Selection& selection, const Circuit& circuit) {
     Selection left;
     for (const Neuron& n : circuit.neurons) {

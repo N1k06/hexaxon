@@ -81,7 +81,7 @@ ctest --preset debug
 | Corsie, ventaglio o numero sul ponte sbagliati | `src/ui/geometry.cpp` | `shapeOf`, `connect` |
 | Una curva parte dal lato sbagliato | `src/ui/geometry.cpp` | `sideTowards`, `shapeOf` |
 | Neuroni o sinapsi disegnati male | `src/ui/circuit_view.cpp` | `drawCircuit` |
-| Una scorciatoia non risponde | `src/ui/ui.cpp` | `handleShortcuts` |
+| Una scorciatoia non risponde | `src/ui/ui.cpp`; per le frecce `src/ui/canvas.cpp` | `handleShortcuts`, `moveSelection` |
 | Un campo dell'ispettore non accetta un valore | `src/ui/inspector.cpp`, `src/app/edit.cpp` | `parseInteger`, `parseTimes` |
 | Il raster non segue o non scorre | `src/ui/raster.cpp` | `moveView`, `showSelected` |
 | Disposizione dei pannelli | `src/ui/ui.cpp` | `drawUi` |

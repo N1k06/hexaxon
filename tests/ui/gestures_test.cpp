@@ -487,6 +487,25 @@ TEST_CASE("S sends an impulse") {
     CHECK(s.state.dialog == FileDialog::Save);
 }
 
+TEST_CASE("the arrows select the next and the previous element, but not while typing") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    s.doubleClick(s.at(Hex{3, 0}));
+    s.click(s.at(Hex{0, 0}));
+    s.rest();
+    s.press(ImGuiKey_RightArrow);
+    CHECK(s.state.selection == Selection{{2}, {}});
+    s.press(ImGuiKey_LeftArrow);
+    CHECK(s.state.selection == Selection{{1}, {}});
+    s.press(ImGuiKey_RightArrow, {ImGuiMod_Ctrl});
+    CHECK(s.state.selection == Selection{{1}, {}});
+
+    s.click({1500, 115});  // the label
+    REQUIRE(ImGui::GetIO().WantTextInput);
+    s.press(ImGuiKey_RightArrow);
+    CHECK(s.state.selection == Selection{{1}, {}});
+}
+
 TEST_CASE("the question about unsaved changes") {
     Screen s;
     s.doubleClick(s.at(Hex{0, 0}));

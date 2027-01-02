@@ -63,6 +63,18 @@ void moveCamera(const View& view, ActionQueue& actions) {
     }
 }
 
+// Here and not with the other shortcuts because it needs the canvas size.
+void moveSelection(const UiState& ui, Point canvasSize, ActionQueue& actions) {
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.WantTextInput || io.KeyMods != ImGuiMod_None || ui.gesture.kind != Gesture::Kind::None ||
+        ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup)) {
+        return;
+    }
+    // Holding the key goes on.
+    if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) actions.push_back(SelectNext{true, canvasSize});
+    if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) actions.push_back(SelectNext{false, canvasSize});
+}
+
 // Over the canvas: a window of its own, so that the canvas does not see its clicks.
 void drawFind(UiState& ui, const View& view, ActionQueue& actions) {
     if (!ui.finding) return;
@@ -116,6 +128,7 @@ void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions) {
     if (needsFit(state, {size.x, size.y})) actions.push_back(FitCamera{{size.x, size.y}});
     moveCamera(view, actions);
     handleGestures(state, ui, view, actions);
+    moveSelection(ui, {size.x, size.y}, actions);
 
     ImDrawList& drawList = *ImGui::GetWindowDrawList();
     drawList.PushClipRect(view.min, view.max, true);

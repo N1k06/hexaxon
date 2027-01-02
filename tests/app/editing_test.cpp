@@ -170,6 +170,53 @@ TEST_CASE("selection") {
     CHECK(state.selection.empty());
 }
 
+TEST_CASE("the selection goes round all the elements, in the order of the circuit") {
+    AppState state;
+    constexpr Point kCanvas{800, 600};
+    const SelectNext next{true, kCanvas};
+    const SelectNext previous{false, kCanvas};
+    send(state, next);
+    CHECK(state.selection.empty());
+
+    send(state, AddNeuron{{0, 0}, true}, AddNeuron{{1, 0}, true}, AddNeuron{{3, 0}, true},
+         AddSynapse{3, 1, 1}, AddSynapse{3, 1, 1});
+    send(state, ClearSelection{}, next);
+    CHECK(state.selection.empty());  // there is nowhere to start from
+
+    const std::vector<Selection> order = {{{1}, {}}, {{2}, {}}, {{3}, {}},
+                                          {{}, {{1, 2, 1}}}, {{}, {{3, 1, 1}}}, {{}, {{3, 1, 2}}}};
+    const Circuit before = state.circuit;
+    send(state, SelectNeuron{1, false});
+    for (std::size_t k = 1; k <= order.size(); ++k) {
+        send(state, next);
+        CHECK(state.selection == order[k % order.size()]);
+    }
+    for (std::size_t k = order.size(); k-- > 0;) {
+        send(state, previous);
+        CHECK(state.selection == order[k]);
+    }
+    CHECK(state.circuit == before);
+
+    send(state, SelectNeuron{2, true}, next);  // two elements: no single place
+    CHECK(state.selection == Selection{{1, 2}, {}});
+}
+
+TEST_CASE("the camera follows the selection only when it leaves the canvas") {
+    AppState state;
+    send(state, AddNeuron{{0, 0}, true}, AddNeuron{{2, 0}, true}, AddNeuron{{50, 0}, true},
+         AddSynapse{1, 3, 1}, SelectNeuron{1, false});
+    const Camera before = state.camera;
+    const SelectNext next{true, {800, 600}};
+    send(state, next);
+    CHECK(state.camera == before);
+    send(state, next);
+    CHECK(state.camera.center == toPlane(Hex{50, 0}));
+    CHECK(state.camera.scale == before.scale);
+    CHECK_FALSE(state.autoFit);
+    send(state, next);  // a synapse: its middle
+    CHECK(state.camera.center == toPlane(Hex{25, 0}));
+}
+
 TEST_CASE("the inspector changes every selected element in one undo") {
     AppState state;
     send(state, AddNeuron{{0, 0}, true}, AddNeuron{{1, 0}, true}, AddNeuron{{2, 0}, true});

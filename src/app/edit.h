@@ -61,6 +61,11 @@ Circuit withPiece(const Circuit& circuit, const Circuit& piece, std::int32_t fir
 const Neuron* findLabel(const Circuit& circuit, std::string_view text,
                         std::optional<std::int32_t> previous);
 
+// The element after or before the selected one: first the neurons, then the
+// synapses, in the order of the circuit and going round. The same selection
+// unless exactly one element is selected.
+Selection nextSelection(const Circuit& circuit, const Selection& selection, bool forward);
+
 // What is left of the selection in another circuit.
 Selection restricted(const Selection& selection, const Circuit& circuit);
 
