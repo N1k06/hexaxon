@@ -439,6 +439,8 @@ Poiché il modello è deterministico, il risultato è identico alla prima volta.
 
 Un impulso dato dopo essere tornati indietro cambia il futuro. `pulse` cancella quindi ciò che si sapeva da quel passo in poi: spike, copie dello stato e impulsi successivi.
 
+`impulseWaiting` dice se c'è un impulso al prossimo passo. Lo leggono il canvas, per l'anello, e l'ispettore: nessuno dei due lo memorizza.
+
 ### Il grafico del potenziale
 
 `trace` ricostruisce il potenziale di **un solo** neurone:

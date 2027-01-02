@@ -287,7 +287,7 @@ L'etichetta in basso a sinistra nel canvas dice in che modalità sei: **Selezion
 
 ### Simulare
 
-**Avvia**, **Pausa**, **Passo** e **Azzera** fanno ciò che dicono; il menu sceglie la velocità, da 1 passo al secondo a "massima". Un **doppio clic su un neurone** gli manda un impulso; `S` lo manda a tutti quelli selezionati. L'effetto si vede al passo successivo: in pausa, premi Passo.
+**Avvia**, **Pausa**, **Passo** e **Azzera** fanno ciò che dicono; il menu sceglie la velocità, da 1 passo al secondo a "massima". Un **doppio clic su un neurone** gli manda un impulso; `S` lo manda a tutti quelli selezionati. Un **anello** dentro il neurone, e la voce "Impulso" nell'ispettore, dicono che l'impulso è in attesa. L'effetto si vede al passo successivo: in pausa, premi Passo. Un neurone refrattario ignora l'impulso e un'inibizione può annullarlo: l'anello non promette uno spike.
 
 Si può modificare il circuito mentre gira. Se la modifica cambia il calcolo, la simulazione riparte da capo e continua da sola se era in corso. Se cambia solo il disegno, come una posizione o un'etichetta, prosegue.
 

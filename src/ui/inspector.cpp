@@ -85,6 +85,8 @@ private:
         value("Refratt. residua", std::to_string(simulator.refractory()[index]));
         const bool fired = std::ranges::binary_search(simulator.spikes(), static_cast<std::int32_t>(index));
         value("Spike", fired ? "sì" : "no");
+        const bool waiting = session.impulseWaiting(static_cast<std::int32_t>(index));
+        value("Impulso", waiting ? "in attesa, a t = " + std::to_string(session.nextStep()) : "no");
         ImGui::Dummy({0, 14});
         if (const auto cause = session.explain(static_cast<std::int32_t>(index))) {
             drawCause(neuron, *cause);

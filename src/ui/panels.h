@@ -41,6 +41,9 @@ ImU32 withAlpha(ImU32 color, double alpha);
 inline constexpr float kToolbarHeight = 48;
 inline constexpr float kSeparator = 2;
 
+// Ring inside a neuron with a manual impulse at the next step, in grid steps.
+inline constexpr double kRingApothem = kApothem - 0.055;
+
 // Panels are drawn at the current ImGui cursor of a window that never moves.
 void drawToolbar(const AppState& state, UiState& ui, ActionQueue& actions);
 void drawCanvas(const AppState& state, UiState& ui, ActionQueue& actions);

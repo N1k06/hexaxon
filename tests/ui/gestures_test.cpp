@@ -121,6 +121,17 @@ public:
         return false;
     }
 
+    // Whether the last frame drew the ring of an impulse that is waiting.
+    bool showsRing(Hex h, ImU32 color = color::kFired) const {
+        const ImVec2 corner = at(hexagon(toPlane(h), kRingApothem)[0]);
+        for (const ImDrawList* list : ImGui::GetDrawData()->CmdLists) {
+            for (const ImDrawVert& v : list->VtxBuffer) {
+                if (v.col == color && std::hypot(v.pos.x - corner.x, v.pos.y - corner.y) < 3) return true;
+            }
+        }
+        return false;
+    }
+
     // Whether the last frame drew a neuron there: looks for its top corner.
     bool showsNeuron(Hex h) const {
         const ImVec2 corner = at(hexagon(toPlane(h), kApothem)[0]);
@@ -474,6 +485,21 @@ TEST_CASE("the inspector: one confirmed value is one undo, and typing is not a s
     CHECK(s.state.circuit.neurons[1].threshold == 7);
     CHECK(s.state.circuit.neurons[0].threshold == 1);
     CHECK(s.state.selection == Selection{{1}, {}});
+}
+
+TEST_CASE("a neuron shows the impulse it is waiting for") {
+    Screen s;
+    s.doubleClick(s.at(Hex{0, 0}));
+    s.doubleClick(s.at(Hex{3, 0}));
+    CHECK_FALSE(s.showsRing({0, 0}));
+    s.doubleClick(s.at(Hex{0, 0}));
+    CHECK(s.showsRing({0, 0}));
+    CHECK_FALSE(s.showsRing({3, 0}));
+    update(s.state, StepOnce{});
+    s.frames();
+    CHECK_FALSE(s.showsRing({0, 0}));
+    s.press(ImGuiKey_S);  // the neuron is lit: the ring must stand out
+    CHECK(s.showsRing({0, 0}, color::kDarkText));
 }
 
 TEST_CASE("S sends an impulse") {

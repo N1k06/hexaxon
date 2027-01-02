@@ -44,6 +44,8 @@ public:
     void step();
     // Impulse at nextStep(). Steps already known from there on are forgotten.
     void pulse(std::int32_t neuron);
+    // Whether there is a manual impulse at nextStep().
+    bool impulseWaiting(std::int32_t neuron) const { return hasImpulse(neuron, nextStep()); }
 
     // Asks for the state after a step. It takes calls to step() while seeking().
     void goTo(std::int64_t step);

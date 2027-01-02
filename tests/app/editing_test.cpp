@@ -268,6 +268,32 @@ TEST_CASE("a manual impulse lasts for the session only") {
     CHECK(state.session.simulator().spikes().empty());
 }
 
+TEST_CASE("a manual impulse is known to be waiting until its step") {
+    AppState state;
+    send(state, AddNeuron{{0, 0}, true}, AddNeuron{{4, 0}, true}, SelectNeuron{2, false});
+    const auto waiting = [&] { return state.session.impulseWaiting(1); };
+    CHECK_FALSE(waiting());
+    send(state, PulseSelection{});
+    CHECK(waiting());
+    CHECK_FALSE(state.session.impulseWaiting(0));
+    send(state, StepOnce{});
+    CHECK_FALSE(waiting());
+
+    send(state, StepOnce{}, PulseSelection{}, StepOnce{}, StepOnce{});  // at t = 2
+    CHECK_FALSE(waiting());
+    send(state, GoToStep{1});  // it will be repeated
+    CHECK(waiting());
+    send(state, GoToStep{0});
+    CHECK_FALSE(waiting());
+
+    send(state, PulseSelection{}, MoveSelection{{1, 0}, true});
+    CHECK(waiting());  // only the drawing has changed
+    send(state, SetThreshold{2});
+    CHECK_FALSE(waiting());
+    send(state, PulseSelection{}, Reset{});
+    CHECK_FALSE(waiting());
+}
+
 TEST_CASE("saving") {
     const test::TemporaryFolder folder;
     AppState state;

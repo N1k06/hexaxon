@@ -272,6 +272,13 @@ private:
             draw_.PathStroke(withAlpha(color::kOutline, strength), line, ImDrawFlags_Closed);
         }
 
+        // Inside, because the outline already shows the selection.
+        if (state_.session.impulseWaiting(static_cast<std::int32_t>(i))) {
+            for (const Point corner : hexagon(center, kRingApothem)) draw_.PathLineTo(view_.toScreen(corner));
+            draw_.PathStroke(fired ? color::kDarkText : color::kFired, std::max(1.5f, view_.pixels(0.035)),
+                             ImDrawFlags_Closed);
+        }
+
         if (textAlpha_ == 0) return;
         const ImU32 ink = withAlpha(fired ? color::kDarkText : color::kText, strength);
         const ImVec2 middle = view_.toScreen(center);
